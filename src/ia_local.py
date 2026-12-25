@@ -44,7 +44,7 @@ def ollama_exe():
     return next((str(c) for c in candidatos if c.exists()), None)
 
 
-def _porta_aberta():
+def porta_aberta():
     """No Windows, descobrir pela internet local que nada escuta a porta leva 2 s; perguntar antes, com prazo curto, evita
     que toda abertura da tela IA espere isso. Endereço que não é deste computador segue o caminho normal."""
     u = urllib.parse.urlparse(_url())
@@ -58,7 +58,7 @@ def _porta_aberta():
 
 
 def servidor_no_ar():
-    if not _porta_aberta():
+    if not porta_aberta():
         return False
     try:
         urllib.request.urlopen(_url() + "/api/tags", timeout=2)
@@ -74,7 +74,7 @@ def _tem_o_nome(modelo, nomes):
 def modelo_baixado(modelo):
     """Pergunta ao servidor; se ele estiver desligado, olha o manifesto na pasta de modelos."""
     try:
-        if not _porta_aberta():
+        if not porta_aberta():
             raise OSError("servidor desligado")
         with urllib.request.urlopen(_url() + "/api/tags", timeout=2) as r:
             return _tem_o_nome(modelo, {m["name"] for m in json.loads(r.read()).get("models", [])})

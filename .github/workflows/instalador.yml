@@ -35,7 +35,8 @@ jobs:
           python -m pip install -q -r requirements.txt
           python -m playwright install chromium
           if ($LASTEXITCODE -ne 0) { throw "Falha ao baixar o navegador" }
-          python -X utf8 -m unittest discover -s tests -p "test_*.py"
+          # se algum teste travar, mostra onde e encerra, em vez de esperar o limite do job
+          python -X utf8 -u -c "import faulthandler, unittest; faulthandler.dump_traceback_later(900, exit=True); unittest.main(module=None, argv=['unittest', 'discover', '-v', '-s', 'tests', '-p', 'test_*.py'])"
 
   windows:
     needs: testes

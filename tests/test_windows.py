@@ -310,6 +310,7 @@ class ProgramasExternos(unittest.TestCase):
         with mock.patch.object(ia_local, "_url", return_value=f"http://127.0.0.1:{porta}"):
             inicio = time.time()
             self.assertFalse(ia_local.servidor_no_ar())
+            self.assertIn("não está rodando", resumir.ollama_pronto("qualquer"))
         self.assertLess(time.time() - inicio, 1)
 
     def test_navegador_que_faltou_e_baixado_uma_vez(self):

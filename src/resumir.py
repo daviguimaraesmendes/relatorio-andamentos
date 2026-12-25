@@ -145,6 +145,9 @@ def modelo_escolhido():
 
 
 def _ollama(caminho, corpo=None, timeout=300):
+    import ia_local
+    if not ia_local.porta_aberta():              # no Windows, cada tentativa com a IA desligada custaria 2 s por documento
+        raise urllib.error.URLError("a IA local está desligada")
     url = config().get("ollama_url", "http://127.0.0.1:11434") + caminho
     dados = json.dumps(corpo).encode() if corpo is not None else None
     req = urllib.request.Request(url, data=dados, headers={"Content-Type": "application/json"})
