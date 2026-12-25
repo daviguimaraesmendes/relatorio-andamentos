@@ -21,7 +21,7 @@ operacional.
 Cada relatório (um grupo de clientes ou um cliente só) é independente e tem a
 sua aba no painel.
 
-> **Versão atual: 2.0.0-beta9 (versão de teste).** Os quatro fluxos da seção 6,
+> **Versão atual: 2.0.0-beta10 (versão de teste).** Os quatro fluxos da seção 6,
 > o texto `.docx`, a planilha, o painel `.html`, a fila de coleta e a IA externa
 > opcional (Claude e Gemini) existem e foram exercitados com dados fictícios; a
 > leitura dos processos trabalhistas pelo PJe (1º grau, 2º grau e TST) e a

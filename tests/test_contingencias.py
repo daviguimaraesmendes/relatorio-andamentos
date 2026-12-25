@@ -555,6 +555,27 @@ class TestPlanilhaEPainel(unittest.TestCase):
         self.assertIn("Passivo potencial", rotulos)
         self.assertIn("Provisão constituída", rotulos)
 
+    def test_valor_economizado_do_arquivo_chega_a_planilha(self):
+        """A planilha de contingências não tem valor da causa nem estimado: a economia sai do passivo e do pagamento."""
+        import openpyxl
+        if not self.x.localizar_soffice():
+            self.skipTest("LibreOffice ausente")
+        destino = self.pasta / "economia.xlsx"
+        res = self.x.gravar(None, self.estado, destino, recalcular_com_soffice=True)
+        self.assertEqual(res["cache_formulas"], "recalculado")
+        wb = openpyxl.load_workbook(destino, data_only=True)
+        ws = wb["Processos"]
+        cab = {c.value: c.column for c in ws[1]}
+        obtido = {ws.cell(r, 1).value: ws.cell(r, cab["Valor Economizado"]).value for r in range(2, ws.max_row + 1)}
+        for f in self.fichas:
+            do_arquivo = ficha.obter(f, "valor_economizado")
+            if do_arquivo is None:
+                self.assertIn(obtido[f["numero"]], (None, ""), f["numero"])
+            else:
+                self.assertAlmostEqual(obtido[f["numero"]], float(do_arquivo), 2, f["numero"])
+        ind = {linha[0].value: linha[1].value for linha in wb["Indicadores"].iter_rows(min_row=2)}
+        self.assertAlmostEqual(ind["Valor economizado"], 91067.38, 2)      # 41.149,37 + 42.566,01 + 7.352,00
+
     def test_aba_faltas_da_migracao(self):
         import openpyxl
         ws = openpyxl.load_workbook(self.destino)["Faltas da migração"]
