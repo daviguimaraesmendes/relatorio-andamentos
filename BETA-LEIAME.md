@@ -17,7 +17,8 @@ Esta é a versão de teste da **Fase 2**. Ela acrescenta, ao que você já usa, 
 9. **Navegador de automação que faltou na instalação** é baixado na primeira coleta.
 10. **Também no Windows:** "Mostrar no Explorador" abre a pasta certa em usuários com espaço no nome, a tela **IA** abre mais rápido com a IA local desligada e o Gemini CLI recebe a instrução completa.
 11. **Erros em português:** página vencida ou erro inesperado mostram o que fazer, em vez de uma tela em inglês.
-12. **Guia de instalação no Windows** refeito no `README.md`, com o que fazer nos problemas mais comuns.
+12. **Lista de processos em .csv** salva pelo Excel com acentos agora é aceita, e a planilha importada não fica mais presa pelo programa no Windows.
+13. **Guia de instalação no Windows** refeito no `README.md`, com o que fazer nos problemas mais comuns.
 
 ## 000000000. Novo no beta10 (valor economizado nas planilhas de contingências)
 

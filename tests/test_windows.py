@@ -144,6 +144,23 @@ class ArquivoEmUso(unittest.TestCase):
         self.assertEqual(self.destino.read_text(), "novo")
 
 
+class ListaDeProcessos(unittest.TestCase):
+    def test_csv_salvo_pelo_excel_brasileiro_e_planilha_solta_depois_de_lida(self):
+        import carteira
+        from openpyxl import Workbook
+        pasta, numero = Path(tempfile.mkdtemp()), numero_ficticio(1)
+        lista = pasta / "lista.csv"
+        lista.write_bytes(f"Número;Cliente;Responsável\n{numero};Cliente Exemplo;Conceição\n".encode("cp1252"))
+        registros, _ = carteira.ler_lista(str(lista))
+        self.assertEqual((registros[0]["numero"], registros[0]["responsavel"]), (numero, "Conceição"))
+        wb = Workbook()
+        wb.active.append(["Número"])
+        wb.active.append([numero])
+        wb.save(pasta / "lista.xlsx")
+        self.assertEqual(len(carteira.ler_lista(str(pasta / "lista.xlsx"))[0]), 1)
+        (pasta / "lista.xlsx").unlink()          # no Windows falharia se o programa ainda segurasse a planilha
+
+
 class ProgramaVivo(unittest.TestCase):
     def test_este_programa_esta_vivo_e_o_que_terminou_nao(self):
         self.assertTrue(comum.pid_vivo(os.getpid()))

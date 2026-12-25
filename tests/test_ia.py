@@ -567,10 +567,10 @@ class ClaudeCLITestes(Base):
 
     def test_localizar_claude(self):
         with mock.patch.object(ia, "localizar_claude", LOCALIZAR_CLAUDE_REAL):    # desfaz o patch do setUp
-            falso = TMP / "claude-ficticio"
+            falso = TMP / "claude-ficticio.cmd"          # a extensão é o que o Windows usa para saber que é programa
             falso.write_text("#!/bin/sh\n", encoding="utf-8")
             falso.chmod(0o755)
-            self.assertEqual(ia.localizar_claude(str(falso)), str(falso))
+            self.assertEqual(ia.localizar_claude(str(falso)).lower(), str(falso).lower())
             self.assertIsNone(ia.localizar_claude(str(TMP / "nao-existe")))
             with mock.patch("shutil.which", return_value=None), mock.patch.object(Path, "home", lambda: TMP / "casa-vazia"), \
                     mock.patch.object(ia.os, "access", return_value=False):      # nem o /opt/homebrew/bin/claude desta máquina vale
@@ -1259,10 +1259,10 @@ class GeminiCLI(Base):
 
     def test_localizar_gemini(self):
         with mock.patch.object(ia, "localizar_gemini", LOCALIZAR_GEMINI_REAL):
-            falso = TMP / "gemini-ficticio"
+            falso = TMP / "gemini-ficticio.cmd"
             falso.write_text("#!/bin/sh\n", encoding="utf-8")
             falso.chmod(0o755)
-            self.assertEqual(ia.localizar_gemini(str(falso)), str(falso))
+            self.assertEqual(ia.localizar_gemini(str(falso)).lower(), str(falso).lower())
             self.assertIsNone(ia.localizar_gemini(str(TMP / "nao-existe")))
             with mock.patch("shutil.which", return_value=None), mock.patch.object(Path, "home", lambda: TMP / "casa-vazia"), \
                     mock.patch.object(ia.os, "access", return_value=False):

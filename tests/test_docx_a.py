@@ -1164,8 +1164,8 @@ class TestEnsaio(Base):
             da._cli(["docx_a.py", "ensaio", str(self.molde), str(self.destino("ensaio3")), DATA_BASE_NOVA])
         self.assertIn("Gravado", buf.getvalue())
         # e roda como script, de qualquer pasta (é como o usuário a chama na conferência manual)
-        r = subprocess.run([sys.executable, str(RAIZ / "src" / "escritores" / "docx_a.py"), "ler", str(self.molde)],
-                           capture_output=True, text=True, cwd=str(TMP), timeout=120)
+        r = subprocess.run([sys.executable, "-X", "utf8", str(RAIZ / "src" / "escritores" / "docx_a.py"), "ler", str(self.molde)],
+                           capture_output=True, text=True, encoding="utf-8", cwd=str(TMP), timeout=120)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertIn(gm.CLIENTE, r.stdout)
 

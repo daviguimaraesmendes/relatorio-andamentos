@@ -91,9 +91,12 @@ def numeros_no_texto(texto):
 def _linhas_tabela(caminho):
     if caminho.suffix.lower() == ".xlsx":
         from openpyxl import load_workbook
-        ws = load_workbook(caminho, read_only=True, data_only=True).active
-        return [["" if c is None else str(c) for c in row] for row in ws.iter_rows(values_only=True)]
-    texto = caminho.read_text(encoding="utf-8-sig")
+        wb = load_workbook(caminho, read_only=True, data_only=True)
+        try:
+            return [["" if c is None else str(c) for c in row] for row in wb.active.iter_rows(values_only=True)]
+        finally:
+            wb.close()                           # senão, no Windows, a planilha da pessoa fica presa até fechar o painel
+    texto = comum.decodificar_texto(caminho.read_bytes())      # o CSV do Excel brasileiro não vem em UTF-8
     dialeto = csv.Sniffer().sniff(texto[:2000], delimiters=",;\t")
     return list(csv.reader(io.StringIO(texto), dialeto))
 

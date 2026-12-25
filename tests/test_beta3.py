@@ -85,7 +85,7 @@ class TestAtencao(unittest.TestCase):
         class Ok:
             returncode = 0
 
-        with mock.patch.object(atencao, "MAC", True), \
+        with mock.patch.object(atencao, "MAC", True), mock.patch.object(atencao, "WINDOWS", False), \
                 mock.patch.object(atencao, "_executar", side_effect=lambda a, timeout=5: chamadas.append(a) or Ok()):
             self.assertTrue(atencao.notificar('Captcha "do" TRT 7'))
             self.assertTrue(atencao.trazer_navegador_para_frente())
@@ -207,7 +207,8 @@ class TestLogin(unittest.TestCase):
     def test_permissao_do_navegador_so_toca_no_navegador_da_automacao(self):
         class R:
             returncode, stdout, stderr = 0, "OK\n", ""
-        with mock.patch.object(acesso, "MAC", True), mock.patch.object(acesso.subprocess, "run", return_value=R()) as run:
+        with mock.patch.object(acesso, "MAC", True), mock.patch.object(acesso, "WINDOWS", False), \
+                mock.patch.object(acesso.subprocess, "run", return_value=R()) as run:
             self.assertTrue(acesso.liberar_permissao_do_navegador())
         script = run.call_args[0][0][2]
         self.assertIn("Google Chrome for Testing", script)

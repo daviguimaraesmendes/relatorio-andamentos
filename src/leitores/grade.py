@@ -37,6 +37,7 @@ from decimal import Decimal, InvalidOperation
 from difflib import SequenceMatcher
 from pathlib import Path
 
+import comum
 import ficha
 
 from . import base
@@ -566,14 +567,7 @@ def _carregar_xlsx(caminho, max_linhas):
     return grades, avisos
 
 
-def decodificar_texto(dados):
-    """bytes -> texto (UTF-8 com ou sem BOM; senão Windows-1252, comum em CSV do Excel brasileiro)."""
-    for cod in ("utf-8-sig", "cp1252"):
-        try:
-            return dados.decode(cod)
-        except UnicodeDecodeError:
-            continue
-    return dados.decode("latin-1", errors="replace")
+decodificar_texto = comum.decodificar_texto
 
 
 def carregar_csv(caminho):

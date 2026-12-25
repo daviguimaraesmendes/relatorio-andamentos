@@ -37,6 +37,7 @@ BASH = shutil.which("bash")
 
 # ------------------------------------------------------------------ 1. empacotar.sh
 
+@unittest.skipIf(sys.platform.startswith("win"), "empacotar.sh é ferramenta de quem mantém o programa, só para Mac e Linux")
 @unittest.skipUnless(BASH and shutil.which("python3"), "precisa de bash e python3 no PATH")
 class Empacotar(unittest.TestCase):
     def setUp(self):

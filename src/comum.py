@@ -129,6 +129,16 @@ def load_json(path, default):
 ESPERAS_ARQUIVO_EM_USO = (0.02, 0.05, 0.1, 0.2, 0.4, 0.8, 1.5)
 
 
+def decodificar_texto(dados):
+    """bytes -> texto (UTF-8 com ou sem BOM; senão Windows-1252, comum em CSV do Excel brasileiro)."""
+    for cod in ("utf-8-sig", "cp1252"):
+        try:
+            return dados.decode(cod)
+        except UnicodeDecodeError:
+            continue
+    return dados.decode("latin-1", errors="replace")
+
+
 class ArquivoEmUso(PermissionError):
     """O arquivo está preso por outro programa. A mensagem já serve para a pessoa."""
 

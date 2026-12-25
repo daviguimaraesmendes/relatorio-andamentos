@@ -44,16 +44,23 @@ def ollama_exe():
     return next((str(c) for c in candidatos if c.exists()), None)
 
 
+_FECHADA = {}         # porta -> quando foi vista fechada
+
+
 def porta_aberta():
     """No Windows, descobrir pela internet local que nada escuta a porta leva 2 s; perguntar antes, com prazo curto, evita
-    que toda abertura da tela IA espere isso. Endereço que não é deste computador segue o caminho normal."""
+    que toda abertura da tela IA espere isso. "Fechada" vale por 3 s: um lote de documentos não paga a espera um a um. Endereço que não é deste computador segue o caminho normal."""
     u = urllib.parse.urlparse(_url())
     if u.hostname not in ("127.0.0.1", "localhost"):
         return True
+    porta = u.port or 80
+    if time.monotonic() - _FECHADA.get(porta, float("-inf")) < 3:
+        return False
     try:
-        socket.create_connection(("127.0.0.1", u.port or 80), timeout=0.3).close()
+        socket.create_connection(("127.0.0.1", porta), timeout=0.3).close()
         return True
     except OSError:
+        _FECHADA[porta] = time.monotonic()
         return False
 
 
