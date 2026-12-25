@@ -110,10 +110,14 @@ def _processos(wb):
         if campo in ("andamentos", "objeto"):
             cel.alignment = Alignment(wrap_text=True, vertical="top")
     cab = xlsx_b.CAMPOS_B
+    # Economia, só de encerrado: causa - estimado. A planilha de contingências migrada não traz esses dois campos, e sim o
+    # passivo atualizado e o pagamento (vazio = nada foi pago); sem a segunda conta, a economia dela sumiria na migração.
+    causa, estimado = _esta_linha(cab["valor_causa"]), _esta_linha(cab["valor_estimado"])
+    atualizado, pagamento = _esta_linha(cab["passivo_atualizado"]), _esta_linha(cab["pagamento_realizado"])
     calculadas = {
         "valor_economizado": (
-            f'IF(OR({_esta_linha(cab["ativo"])}<>"Não",{_esta_linha(cab["valor_causa"])}="",'
-            f'{_esta_linha(cab["valor_estimado"])}=""),"",{_esta_linha(cab["valor_causa"])}-{_esta_linha(cab["valor_estimado"])})'),
+            f'IF({_esta_linha(cab["ativo"])}<>"Não","",IF(AND({causa}<>"",{estimado}<>""),{causa}-{estimado},'
+            f'IF({atualizado}<>"",{atualizado}-N({pagamento}),"")))'),
         "taxa_resolucao_dias": (
             f'IF(OR({_esta_linha(cab["data_transito"])}="",{_esta_linha(cab["data_ajuizamento"])}=""),"",'
             f'{_esta_linha(cab["data_transito"])}-{_esta_linha(cab["data_ajuizamento"])})')}
@@ -293,7 +297,8 @@ def _indicadores(wb):
     ind("depositos_valor", "Total de depósitos judiciais", f"=SUM({dep_val})", "Soma da coluna Depósitos Recursais (valor depositado).",
         "#,##0.00")
     ind("pagamentos", "Pagamentos realizados", f"=SUM({pago})", "Soma da coluna Pagamento Realizado.", "#,##0.00")
-    ind("economizado", "Valor economizado", f"=SUM({econ})", "Soma da coluna Valor Economizado (passivo atualizado − pagamento).",
+    ind("economizado", "Valor economizado", f"=SUM({econ})",
+        "Soma da coluna Valor Economizado: valor da causa − valor estimado; na falta de um deles, passivo atualizado − pagamento.",
         "#,##0.00")
     # quadros que alimentam os gráficos
     quadros = {}

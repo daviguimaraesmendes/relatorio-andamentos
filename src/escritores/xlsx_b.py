@@ -1424,7 +1424,8 @@ def localizar_soffice():
     return None
 
 
-_RE_CELULA_COM_F = re.compile(r"<c\b([^>]*?)>((?:(?!</c>).)*?<f\b.*?)</c>", re.S)
+# (?<!/): célula vazia (<c .../>) não tem conteúdo; sem isto ela engoliria a fórmula seguinte, e o valor ficaria na célula errada
+_RE_CELULA_COM_F = re.compile(r"<c\b([^>]*?)(?<!/)>((?:(?!</c>).)*?<f\b.*?)</c>", re.S)
 
 
 def _valores_calculados(caminho):

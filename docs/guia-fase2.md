@@ -288,7 +288,9 @@ aprovação**. O que você escreveu **nunca** é sobrescrito. A probabilidade é
 **resultado do processo** (provável, possível, remota), a mesma regra para quem é
 autor e para quem é réu: ela não se inverte conforme o polo do cliente. O valor
 economizado é o valor da causa menos o valor estimado, e só conta processos
-encerrados, sem os casos que inflariam o indicador.
+encerrados, sem os casos que inflariam o indicador. Na planilha, quando falta um
+desses dois valores (como nas planilhas de contingências migradas), a coluna usa
+o passivo atualizado menos o pagamento realizado.
 
 **IA externa (opcional).** Por padrão, tudo é resumido no seu computador. Se
 você cadastrar um provedor externo e **marcar o consentimento do relatório (ou do
