@@ -96,7 +96,7 @@ def registrar(app, TOKEN, cabecalho, token_ok):
              + "</form>",
              "<h2>Planilhas geradas</h2>", "<ul>"]
         for a in arquivos:
-            rel = html.escape(str(a.relative_to(comum.RELATORIOS_DIR)))
+            rel = html.escape(a.relative_to(comum.RELATORIOS_DIR).as_posix())      # no Windows sairia com barra invertida
             h.append(f"<li><a href='/relatorio?p={rel}'>{html.escape(a.name)}</a> "
                      f"<form style='display:inline' method='post' action='/mostrar'>{oculto}<input type='hidden' name='p' value='{rel}'>"
                      f"<button>Mostrar no {gerador}</button>"
