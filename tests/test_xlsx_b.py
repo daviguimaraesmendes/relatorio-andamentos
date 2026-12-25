@@ -754,6 +754,18 @@ def _edate_menos_12(d):
         return d.replace(year=d.year - 1, day=28)
 
 
+def economia_da_linha(f):
+    """Valor Economizado como a planilha o calcula (não o lido da ficha), só de encerrado: causa - estimado; na falta de um
+    deles, passivo atualizado - pagamento (sem pagamento lançado = zero). None quando não há conta possível."""
+    if f["ativo"]:
+        return None
+    causa, estimado, atualizado, pago = (fi.dinheiro(fi.obter(f, c)) for c in (
+        "valor_causa", "valor_estimado", "passivo_atualizado", "pagamento_realizado"))
+    if causa is not None and estimado is not None:
+        return causa - estimado
+    return atualizado - (pago or Decimal(0)) if atualizado is not None else None
+
+
 def esperado(fichas, data_ref, headcount, fator=1):
     """Os indicadores do modelo padrão, calculados em Python direto das fichas (independente da planilha)."""
     D = fi.dinheiro
@@ -783,7 +795,6 @@ def esperado(fichas, data_ref, headcount, fator=1):
     total_causa = sum((causa(f) for f in fichas), Decimal(0))
     soma = lambda campo, lista=fichas: sum((D(fi.obter(f, campo)) or Decimal(0) for f in lista), Decimal(0))   # noqa: E731
     passivo_ativos = lambda prob: soma("passivo_potencial", [f for f in ativos if fi.obter(f, "probabilidade") == prob])  # noqa: E731
-    com_economia = [f for f in enc if D(fi.obter(f, "valor_causa")) is not None and D(fi.obter(f, "valor_estimado")) is not None]
     return {
         "Total de processos": len(fichas), "Processos ativos": len(ativos), "Processos encerrados": len(enc),
         "Litígios por 100 funcionários": len(fichas) / headcount * 100 if headcount else "",
@@ -812,8 +823,7 @@ def esperado(fichas, data_ref, headcount, fator=1):
         "Processos com depósito judicial": sum(1 for f in fichas if fi.obter(f, "deposito_judicial") == "Sim"),
         "Total de depósitos judiciais": soma("depositos_recursais"),
         "Pagamentos realizados": soma("pagamento_realizado"),
-        # a coluna é calculada na planilha (causa - estimado, só dos encerrados com os dois valores), não lida da ficha
-        "Valor economizado": soma("valor_causa", com_economia) - soma("valor_estimado", com_economia),
+        "Valor economizado": sum((economia_da_linha(f) or Decimal(0) for f in fichas), Decimal(0)),
     }
 
 
@@ -944,6 +954,16 @@ class TestGravarModelo200(BaseLO):
             else:
                 self.assertAlmostEqual(float(obtido[rotulo]), float(valor), 4, rotulo)
 
+    def conferir_economia_por_linha(self, wb, fichas):
+        ws = wb["Processos"]
+        coluna = next(c.column for c in ws[1] if c.value == "Valor Economizado")
+        for r, f in enumerate(fichas, start=2):
+            obtido, previsto = ws.cell(r, coluna).value, economia_da_linha(f)
+            if previsto is None:
+                self.assertIn(obtido, (None, ""), f["numero"])
+            else:
+                self.assertAlmostEqual(float(obtido), float(previsto), 2, f["numero"])
+
     def test_a_resultado_do_contrato(self):
         r = self.res
         self.assertEqual(self.erros(r), [])
@@ -1042,16 +1062,10 @@ class TestGravarModelo200(BaseLO):
         self.assertGreater(previsto["Encerrados com valor realizado lançado"], 5)
         self.assertGreater(previsto["Processos decididos"], 20)
         # colunas calculadas conferem linha a linha
+        self.conferir_economia_por_linha(wb, self.fichas)
         ws = wb["Processos"]
         cab = {c.value: c.column for c in ws[1]}
         for r, f in zip(range(2, 202), self.fichas):
-            causa = fi.dinheiro(fi.obter(f, "valor_causa"))
-            est = fi.dinheiro(fi.obter(f, "valor_estimado"))
-            econ = ws.cell(r, cab["Valor Economizado"]).value
-            if not f["ativo"] and causa is not None and est is not None:
-                self.assertAlmostEqual(float(econ), float(causa - est), 2)
-            else:
-                self.assertIn(econ, (None, ""))
             tr, aj = fi.data(fi.obter(f, "data_transito")), fi.data(fi.obter(f, "data_ajuizamento"))
             taxa = ws.cell(r, cab["Taxa de resolução (em dias)"]).value
             if tr and aj:
@@ -1062,12 +1076,20 @@ class TestGravarModelo200(BaseLO):
     @unittest.skipUnless(TEM_LO, "LibreOffice ausente")
     def test_f2_indicadores_de_contingencia_conferem_com_calculo_independente(self):
         fichas = com_contingencia(enriquecer(ficticio.gerar_carteira(60, clientes=2, semente=3)))
+        # as três situações da economia dos encerrados aparecem: causa - estimado, passivo - pagamento e passivo sem pagamento
+        tem = lambda f, *campos: all(fi.obter(f, c) for c in campos)   # noqa: E731
+        enc = [f for f in fichas if not f["ativo"] and tem(f, "passivo_atualizado")]
+        pelo_passivo = [f for f in enc if not tem(f, "valor_causa", "valor_estimado")]
+        self.assertTrue(any(tem(f, "valor_causa", "valor_estimado") for f in enc))
+        self.assertTrue(any(tem(f, "pagamento_realizado") for f in pelo_passivo))
+        self.assertTrue(any(not tem(f, "pagamento_realizado") for f in pelo_passivo))
         dest = self.saida("contingencia.xlsx")
         r = x.gravar(None, estado_de(fichas, parametros=self.parametros), dest)
         self.assertEqual(self.erros(r), [])
         wb = self.lo_valores(dest)
         previsto = esperado(fichas, DATA_BASE, 350, 1.05)
         self.conferir_indicadores(wb, previsto)
+        self.conferir_economia_por_linha(wb, fichas)
         # todos com valor e diferentes entre si: a conferência não está comparando zero com zero nem deixa passar coluna trocada
         rotulos = list(previsto)[list(previsto).index("Passivo potencial total"):]
         self.assertEqual(len(rotulos), 12)
@@ -1945,6 +1967,27 @@ class TestCacheDeFormulas(BaseLO):
         self.assertIn('fullCalcOnLoad="1"', partes(dest)["xl/workbook.xml"].decode())
         # nenhum provisório do LibreOffice sobrou
         self.assertEqual(list(dest.parent.glob(".cache-lo*")), [])
+
+    @unittest.skipUnless(TEM_LO, "LibreOffice ausente")
+    def test_cache_da_formula_depois_de_celula_vazia(self):
+        """Célula vazia à esquerda da fórmula não pode ficar com o valor dela (a coluna calculada sairia em branco)."""
+        fichas = com_contingencia(enriquecer(ficticio.gerar_carteira(40, clientes=2, semente=4)))
+        for f in fichas[::2]:
+            fi.limpar(f, "resultado")            # a coluna Resultado fica logo à esquerda de Valor Economizado
+        dest = self.saida("cache-vazia.xlsx")
+        x.gravar(None, estado_de(fichas), dest, recalcular_com_soffice=True)
+        ws = openpyxl.load_workbook(dest, data_only=True)["Processos"]
+        col = next(c.column for c in ws[1] if c.value == "Valor Economizado")
+        depois_de_vazia = 0
+        for r, f in enumerate(fichas, start=2):
+            previsto = economia_da_linha(f)
+            if previsto is None:
+                self.assertIn(ws.cell(r, col).value, (None, ""), f["numero"])
+                continue
+            self.assertIsNotNone(ws.cell(r, col).value, f["numero"])
+            self.assertAlmostEqual(ws.cell(r, col).value, float(previsto), 2, f["numero"])
+            depois_de_vazia += ws.cell(r, col - 1).value is None
+        self.assertGreater(depois_de_vazia, 0)
 
     def test_sem_soffice_cai_no_padrao_e_avisa(self):
         original = x.localizar_soffice

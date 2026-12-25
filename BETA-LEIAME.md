@@ -1,6 +1,14 @@
-# Relatório de Andamentos — versão 2.0.0-beta9
+# Relatório de Andamentos — versão 2.0.0-beta10
 
 Esta é a versão de teste da **Fase 2**. Ela acrescenta, ao que você já usa, a montagem e a atualização de relatórios completos (texto, planilha e dashboard). O acesso ao jus.br e aos TRTs é o mesmo que já funciona; a aba **Atualizar** da versão anterior continua no painel, como plano B.
+
+## 000000000. Novo no beta10 (valor economizado nas planilhas de contingências)
+
+**Abra o painel de novo depois de atualizar.**
+
+1. **O valor economizado não some mais na migração de contingências.** A coluna **Valor Economizado** sempre calculava "valor da causa − valor estimado"; como a planilha de contingências não traz esses dois campos, a coluna ficava vazia e o indicador mostrava 0. Agora, nos processos encerrados em que falta um desses valores, ela usa **passivo atualizado − pagamento realizado** (sem pagamento lançado, conta como zero). Quando há valor da causa e valor estimado, nada muda.
+2. **Valores calculados que saíam em branco:** em computador com LibreOffice, uma fórmula logo depois de uma célula vazia era gravada sem o resultado, e o painel com gráficos deixava de ver o número. Corrigido.
+3. **Planilhas já geradas continuam com a conta antiga**, porque o programa nunca troca fórmula de um arquivo existente. Para corrigir uma planilha de contingências já convertida, use **Migrar de modelo** de novo, a partir do arquivo original.
 
 ## 00000000. Novo no beta9 (Gemini como IA na nuvem, esforço de raciocínio e melhorias gerais)
 
