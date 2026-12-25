@@ -112,7 +112,9 @@ def registrar(app, TOKEN, cabecalho, token_ok):
         if not _dentro(comum.RELATORIOS_DIR, caminho) or not caminho.is_file():
             abort(404)
         if WINDOWS:
-            subprocess.run(["explorer", f"/select,{caminho}"], check=False)
+            # texto único com as aspas só no caminho: em lista, com espaço no caminho (usuário "Maria Silva"), o Explorador
+            # não entende e abre a pasta Documentos
+            subprocess.run(f'explorer /select,"{caminho.resolve()}"', check=False)
         else:
             subprocess.run(["open", "-R", str(caminho)], check=False)
         return redirect("/planilha")

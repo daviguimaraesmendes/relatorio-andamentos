@@ -11,7 +11,9 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import comum
-from comum import eventos, salvar_eventos
+
+# o texto dos programas externos vem em UTF-8; sem dizer isso, o Windows lê na codificação dele e falha
+TEXTO_UTF8 = {"text": True, "encoding": "utf-8", "errors": "replace"}
 MIN_CARACTERES_POR_PAGINA = 200  # abaixo disso o PDF é tratado como digitalizado
 
 
@@ -49,7 +51,7 @@ def _tem(programa):
 
 def paginas_pdf(caminho):
     if _tem("pdfinfo"):
-        saida = subprocess.run(["pdfinfo", str(caminho)], capture_output=True, text=True).stdout
+        saida = subprocess.run(["pdfinfo", str(caminho)], capture_output=True, **TEXTO_UTF8).stdout or ""
         m = re.search(r"^Pages:\s+(\d+)", saida, re.M)
         if m:
             return int(m.group(1))
@@ -72,7 +74,7 @@ def _texto_pdf_python(caminho):
 def texto_pdf(caminho):
     if _tem("pdftotext"):
         texto = subprocess.run(["pdftotext", "-enc", "UTF-8", str(caminho), "-"],
-                               capture_output=True, text=True).stdout
+                               capture_output=True, **TEXTO_UTF8).stdout or ""
     else:
         texto = _texto_pdf_python(caminho)
     if len(texto.strip()) >= MIN_CARACTERES_POR_PAGINA * paginas_pdf(caminho):
@@ -83,7 +85,7 @@ def texto_pdf(caminho):
         sidecar = Path(tmp) / "ocr.txt"
         r = subprocess.run(["ocrmypdf", "-l", "por", "--force-ocr", "--sidecar", str(sidecar),
                             "--output-type", "none", str(caminho), "-"],
-                           capture_output=True, text=True)
+                           capture_output=True, **TEXTO_UTF8)
         if r.returncode == 0 and sidecar.exists():
             return sidecar.read_text(encoding="utf-8"), "ocr"
     return texto, "pdf-sem-texto"
@@ -107,12 +109,13 @@ def texto_print(caminho):
     """OCR local do print do visualizador (só o que estava visível na tela)."""
     if not _tem("tesseract"):
         return ""
-    r = subprocess.run(["tesseract", str(caminho), "-", "-l", "por"], capture_output=True, text=True)
+    r = subprocess.run(["tesseract", str(caminho), "-", "-l", "por"], capture_output=True, **TEXTO_UTF8)
     return r.stdout if r.returncode == 0 else ""
 
 
 def rodar():
-    lista = eventos()
+    trabalho = comum.EventosEmUso()
+    lista = trabalho.lista
     feitos = 0
     for ev in lista:
         if ev["tipo_evento"] != "documento" or ev["status"] != "coletado":
@@ -133,7 +136,7 @@ def rodar():
         if len(texto) < 100:
             alertas.append("Documento sem texto legível: conferir o original.")
         feitos += 1
-    salvar_eventos(lista)
+    trabalho.gravar()
     print(f"{feitos} documento(s) com texto extraído.")
 
 

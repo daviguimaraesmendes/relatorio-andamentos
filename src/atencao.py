@@ -23,6 +23,7 @@ import time
 import comum
 
 MAC = sys.platform == "darwin"
+WINDOWS = sys.platform.startswith("win")
 INTERVALO_LEMBRETE_S = 60
 VALIDADE_S = 6 * 3600       # alerta que ninguém limpou (programa fechado à força) some sozinho depois disso
 TITULO = "Relatório de Andamentos"
@@ -36,12 +37,7 @@ def _agora():
     return datetime.datetime.now()
 
 
-def _pid_vivo(pid):
-    try:
-        os.kill(int(pid), 0)
-        return True
-    except (OSError, ValueError, TypeError):
-        return False
+_pid_vivo = comum.pid_vivo
 
 
 def pedir(tipo, mensagem, tribunal=None, passos=None):
@@ -112,7 +108,8 @@ def _aspas(texto):
 
 
 def notificar(texto, titulo=TITULO):
-    """Notificação do sistema com som. No Mac, osascript; nos outros sistemas, sinal sonoro do terminal."""
+    """Notificação do sistema com som. No Mac, osascript; no Windows, o som de aviso do sistema
+    (a coleta escreve num arquivo de log: o sinal sonoro do terminal não tocaria); nos outros, o sinal do terminal."""
     if MAC:
         try:
             _executar(["osascript", "-e", f'display notification "{_aspas(texto)}" with title "{_aspas(titulo)}" '
@@ -123,13 +120,28 @@ def notificar(texto, titulo=TITULO):
             return True
         except Exception:
             return False
+    if WINDOWS:
+        try:
+            import winsound
+            for _ in range(2):
+                winsound.MessageBeep(winsound.MB_ICONEXCLAMATION)
+                time.sleep(0.4)
+            return True
+        except Exception:
+            return False
     print("\a", end="", flush=True)
     return False
 
 
 def trazer_navegador_para_frente():
     """Põe o navegador de automação (Chrome for Testing / Chromium) por cima de tudo, Terminal e painel inclusive.
-    Nunca o Chrome pessoal da pessoa. Só no Mac."""
+    Nunca o Chrome pessoal da pessoa."""
+    if WINDOWS:
+        try:
+            import janelas_win
+            return janelas_win.navegador_para_frente()
+        except Exception:
+            return False
     if not MAC:
         return False
     script = ('tell application "System Events"\n'

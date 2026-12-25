@@ -173,7 +173,8 @@ class Empacotar(unittest.TestCase):
 # ------------------------------------------------------------------ 2. dependências
 
 IMPORT_PARA_PACOTE = {"docx": "python-docx", "yaml": "pyyaml", "PIL": "pillow", "bs4": "beautifulsoup4",
-                      "dateutil": "python-dateutil", "win32com": "pywin32", "win32api": "pywin32", "cv2": "opencv-python"}
+                      "dateutil": "python-dateutil", "win32com": "pywin32", "win32api": "pywin32", "cv2": "opencv-python",
+                      "werkzeug": "flask"}          # o Flask traz o werkzeug junto
 
 
 # usados só em teste, quando instalados (o teste se protege com try/except ou skip): não precisam constar

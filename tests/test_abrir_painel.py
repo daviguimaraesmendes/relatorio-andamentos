@@ -60,6 +60,33 @@ class TestServidorSemVersaoJson(unittest.TestCase):
             self.assertEqual(ap.estado_do_painel(5072), "velho")
 
 
+class TestPainelQueNaoResponde(unittest.TestCase):
+    def test_nao_abre_outro_painel(self):
+        with servidor(sem_servidor=True), mock.patch.object(ap, "porta_aceita", return_value=True):
+            self.assertEqual(ap.estado_do_painel(5072), "sem_resposta")
+        with mock.patch.object(ap, "porta", return_value=5072), mock.patch.object(ap, "estado_do_painel", return_value="sem_resposta"), \
+                mock.patch.object(ap.time, "sleep"), mock.patch.object(ap.webbrowser, "open"), mock.patch.object(ap, "AVISOU", []), \
+                mock.patch.object(ap, "encerrar_servidor") as enc, mock.patch.object(ap.subprocess, "call") as call, \
+                mock.patch.object(ap.os, "execv") as execv:
+            self.assertEqual(ap.principal([]), 0)
+        enc.assert_not_called(), call.assert_not_called(), execv.assert_not_called()
+
+    def test_netstat_em_qualquer_idioma(self):
+        saida = ("  TCP    127.0.0.1:5072    0.0.0.0:0          ESCUTANDO       41\n"
+                 "  TCP    127.0.0.1:5072    127.0.0.1:50000    ESTABELECIDA    42\n"
+                 "  TCP    127.0.0.1:50721   0.0.0.0:0          LISTENING       43\n")
+        with mock.patch.object(ap, "WINDOWS", True), mock.patch.object(ap.subprocess, "run", return_value=mock.Mock(stdout=saida)):
+            self.assertEqual(ap.pids_na_porta(5072), [41])
+
+    def test_janela_espera_a_leitura_do_erro_no_windows(self):
+        with mock.patch.object(ap, "WINDOWS", True), mock.patch("builtins.input") as espera, mock.patch.dict(ap.os.environ, clear=False):
+            ap.os.environ.pop("PAINEL_PELO_BAT", None)
+            self.assertEqual(ap.segurar_janela(0), 0)
+            espera.assert_not_called()
+            self.assertEqual(ap.segurar_janela(1), 1)
+            espera.assert_called_once()
+
+
 class TestPrincipal(unittest.TestCase):
     def rodar(self, estado, encerra=True):
         with mock.patch.object(ap, "porta", return_value=5072), mock.patch.object(ap, "estado_do_painel", return_value=estado), \

@@ -6,7 +6,7 @@ import re
 from collections import defaultdict
 
 import comum
-from comum import carteira, eventos, salvar_eventos, slug
+from comum import carteira, slug
 ESTILO = """
 :root { --tinta:#1f2a2e; --suave:#5b6b70; --linha:#d9dfe1; --fundo:#ffffff; --realce:#f3f6f7; }
 body { font-family: Georgia, 'Times New Roman', serif; color: var(--tinta); background: var(--fundo);
@@ -80,7 +80,8 @@ def gerar_html(cliente, evs, hoje):
 
 
 def gerar():
-    lista = eventos()
+    trabalho = comum.EventosEmUso()
+    lista = trabalho.lista
     hoje = datetime.datetime.now()
     por_cliente = defaultdict(list)
     for ev in lista:
@@ -94,7 +95,7 @@ def gerar():
         for ev in evs:
             ev.update(status="relatado", relatorio=str(destino), relatado_em=hoje.isoformat(timespec="seconds"))
         gerados.append(destino)
-    salvar_eventos(lista)
+    trabalho.gravar()
     return gerados
 
 

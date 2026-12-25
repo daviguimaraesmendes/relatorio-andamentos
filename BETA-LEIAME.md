@@ -1,6 +1,23 @@
-# Relatório de Andamentos — versão 2.0.0-beta9
+# Relatório de Andamentos — versão 2.0.0-beta11
 
 Esta é a versão de teste da **Fase 2**. Ela acrescenta, ao que você já usa, a montagem e a atualização de relatórios completos (texto, planilha e dashboard). O acesso ao jus.br e aos TRTs é o mesmo que já funciona; a aba **Atualizar** da versão anterior continua no painel, como plano B.
+
+## 0000000000. Novo no beta11 (uso no Windows e revisão que não se perde)
+
+**Abra o painel de novo depois de atualizar.** No Windows, feche antes todas as janelas pretas do programa.
+
+1. **O que você aprova não volta mais a rascunho.** Se você aprovasse ou corrigisse um andamento enquanto a ferramenta coletava ou resumia, a gravação dela desfazia a sua revisão. Agora vale sempre o que a pessoa fez. (Windows e Mac.)
+2. **O painel não trava mais sozinho.** Uma conexão que o Chrome e o Edge deixam aberta de reserva podia parar a página inteira.
+3. **Windows: um painel só.** Clicar duas vezes no atalho podia abrir dois painéis ao mesmo tempo, e os botões passavam a dar erro. Agora o segundo avisa e não abre. A janela também não some mais antes de você ler a mensagem.
+4. **Windows: PDFs com acento.** Em alguns computadores a leitura dos documentos parava no primeiro PDF com acento.
+5. **Windows: arquivo aberto no Excel ou no Word.** A ferramenta espera alguns segundos e, se o arquivo continuar preso, diz qual fechar.
+6. **Windows: login com certificado.** A janela da senha do PJe Office é achada mesmo com título um pouco diferente ou repetida; a senha só é digitada se essa janela estiver na frente; o "Permitir" do navegador é clicado sozinho; e as orientações não falam mais em Mac.
+7. **Windows: aviso de "Precisa de você".** A faixa vermelha não aparecia nas coletas do Assistente. Agora aparece, com som, e o navegador vem para a frente.
+8. **Só processos trabalhistas? Não precisa do certificado.** Com a conta do PDPJ cadastrada, a coleta não pede mais o acesso do jus.br.
+9. **Navegador de automação que faltou na instalação** é baixado na primeira coleta.
+10. **Também no Windows:** "Mostrar no Explorador" abre a pasta certa em usuários com espaço no nome, a tela **IA** abre mais rápido com a IA local desligada e o Gemini CLI recebe a instrução completa.
+11. **Erros em português:** página vencida ou erro inesperado mostram o que fazer, em vez de uma tela em inglês.
+12. **Guia de instalação no Windows** refeito no `README.md`, com o que fazer nos problemas mais comuns.
 
 ## 00000000. Novo no beta9 (Gemini como IA na nuvem, esforço de raciocínio e melhorias gerais)
 

@@ -34,7 +34,7 @@ import time
 from pathlib import Path
 
 import comum
-from comum import RAIZ, carteira, config, eventos, load_json, salvar_eventos, save_json, slug
+from comum import RAIZ, carteira, config, load_json, save_json, slug
 from traduzir import separar_nome_documento
 import janela
 
@@ -622,9 +622,13 @@ def _tramitacoes_salvas(reg):
     return {}
 
 
+def e_trabalhista(numero):
+    return bool(re.search(r"\d{7}-\d{2}\.\d{4}\.5\.", str(numero)))
+
+
 def coletar_processo(context, proc, estado, lista, historico, cota, desde=None, relato=None):
     numero = proc["numero"]
-    if re.search(r"\d{7}-\d{2}\.\d{4}\.5\.", numero):  # Justiça do Trabalho: PJe do advogado ou consulta do próprio TRT
+    if e_trabalhista(numero):  # Justiça do Trabalho: PJe do advogado ou consulta do próprio TRT
         import trt
         return trt.coletar_processo(context, proc, estado, lista, historico, cota, desde, relato)
     garantir_login(context)
@@ -761,19 +765,27 @@ def rodar(numeros=None, historico=0, desde=None):
         print("Carteira vazia: importe a lista de processos (carteira.py importar).")
         return
     estado = load_json(comum.ESTADO_FILE, {})
-    lista = eventos()
+    trabalho = comum.EventosEmUso()              # a pessoa pode revisar durante a coleta
+    lista = trabalho.lista
     cota = config()["coleta"]["max_documentos_por_rodada"]
     with sync_playwright() as p:
         browser, context = janela.abrir_navegador(p)
-        logar(context)
+        # trabalhista lido pelo PJe do advogado não usa o certificado: o login do jus.br fica para quando precisar
+        if any(not e_trabalhista(p["numero"]) for p in alvo):
+            esquecer_login(context)              # navegador novo, login novo
+            garantir_login(context)
         for proc in alvo:
             print(f"{proc['numero']} ({proc.get('cliente', '')})")
             try:
                 cota -= coletar_processo(context, proc, estado, lista, historico, max(cota, 0), desde)
+            except LoginFalhou as e:             # sem login, os próximos também falhariam: para e pede a pessoa
+                print(f"  {e}")
+                break
             except Exception as e:
                 print(f"  falhou: {e}")
-            save_json(comum.ESTADO_FILE, estado)
-            salvar_eventos(lista)
+            finally:
+                save_json(comum.ESTADO_FILE, estado)
+                trabalho.gravar()
             pausa(config()["coleta"]["pausa_entre_processos_s"])
         browser.close()
 

@@ -21,7 +21,7 @@ operacional.
 Cada relatório (um grupo de clientes ou um cliente só) é independente e tem a
 sua aba no painel.
 
-> **Versão atual: 2.0.0-beta9 (versão de teste).** Os quatro fluxos da seção 6,
+> **Versão atual: 2.0.0-beta11 (versão de teste).** Os quatro fluxos da seção 6,
 > o texto `.docx`, a planilha, o painel `.html`, a fila de coleta e a IA externa
 > opcional (Claude e Gemini) existem e foram exercitados com dados fictícios; a
 > leitura dos processos trabalhistas pelo PJe (1º grau, 2º grau e TST) e a
@@ -72,6 +72,33 @@ A ferramenta o guarda no cofre do sistema e nunca o mostra de volta.
 
 ## 3. Instalação no Windows
 
+**Jeito mais simples (recomendado): o instalador.**
+
+1. Na página de versões (https://github.com/daviguimaraesmendes/relatorio-andamentos/releases),
+   abra a versão mais nova e, em **Assets**, clique no arquivo
+   **`Instalar-Relatorio-de-Andamentos-...exe`**.
+2. Se o navegador avisar que o arquivo "não costuma ser baixado", escolha
+   **Manter**. Se aparecer a tela azul "O Windows protegeu o computador", clique
+   em **Mais informações** e depois em **Executar assim mesmo**. O aviso
+   aparece porque o instalador ainda não tem assinatura digital.
+3. Siga as telas. Não precisa de senha de administrador nem de instalar o
+   Python. No fim ele baixa o navegador de automação (cerca de 150 MB); se a
+   internet falhar nessa hora, o programa baixa sozinho na primeira coleta.
+4. Abra pelo atalho **Relatório de Andamentos** e siga para a seção 4. A janela
+   preta que aparece junto é o próprio programa: deixe-a aberta (pode
+   minimizar) enquanto usa o painel.
+
+**Se algo não funcionar no Windows:**
+
+| O que acontece | O que fazer |
+| --- | --- |
+| A página não carrega | Confira se a janela preta está aberta. Se estiver, espere um minuto e aperte F5. Se continuar, feche a janela preta e abra de novo pelo atalho. |
+| "Há um painel usando a porta 5072" | Já existe uma janela preta aberta. Use essa ou feche-a antes de abrir outra. |
+| "O arquivo está em uso por outro programa" | Feche a planilha ou o documento no Excel ou no Word e tente de novo. |
+| O login com certificado não anda | Abra o PJe Office antes de começar, do jeito normal (não "como administrador"). Se o navegador perguntar se o site pode acessar outros aplicativos deste dispositivo, clique em **Permitir**. |
+
+**Pelo arquivo .zip (alternativa):**
+
 1. Descompacte o arquivo `relatorio-andamentos.zip` (por exemplo, em Documentos).
 2. Dois cliques em **`Instalar (Windows).bat`**.
    - Se o Windows mostrar "O Windows protegeu o computador": clique em
@@ -87,8 +114,8 @@ automaticamente: entram na revisão com alerta, para leitura no próprio PDF.
 ## 4. Primeiro uso (cerca de 10 minutos)
 
 O painel fica em **http://127.0.0.1:5072**. Para abri-lo de novo depois: dois
-cliques em **`Abrir painel.command`** (Mac) ou **`Abrir painel.bat`**
-(Windows). Deixe a janela do Terminal (Mac) ou do Prompt (Windows) aberta
+cliques em **`Abrir painel.command`** (Mac) ou, no Windows, no atalho
+**Relatório de Andamentos** (ou em **`Abrir painel.bat`**, se instalou pelo .zip). Deixe a janela do Terminal (Mac) ou do Prompt (Windows) aberta
 enquanto usa o painel.
 
 0. **Configurar tudo** (botão na tela **Início**): uma tela guiada para cadastrar,

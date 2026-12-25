@@ -8,6 +8,7 @@ inicialização impedem o Chromium de "dormir" com a janela minimizada, para
 que prints e o visualizador de PDF continuem funcionando.
 """
 import subprocess
+import sys
 import time
 
 TAMANHO = (1440, 1000)        # tamanho da página (o que sai no print)
@@ -26,7 +27,6 @@ SEM_ECONOMIA = [
 
 def tamanho_da_tela():
     """(largura, altura) da área de trabalho somando todos os monitores."""
-    import sys
     if sys.platform.startswith("win"):
         try:
             import ctypes
@@ -139,16 +139,30 @@ def print_da_pagina(page, destino, seletor=None, pagina_inteira=False):
     return destino
 
 
+def baixar_navegador():
+    """O navegador de automação é baixado na instalação; se a internet falhou ou o antivírus barrou naquela hora, a coleta
+    não abria nunca. Baixa agora, uma vez."""
+    print("O navegador de automação não está instalado. Baixando agora (cerca de 150 MB)...", flush=True)
+    r = subprocess.run([sys.executable, "-m", "playwright", "install", "chromium"], check=False)
+    if r.returncode != 0:
+        raise RuntimeError("Não consegui baixar o navegador de automação. Confira a internet (a rede do escritório ou o "
+                           "antivírus pode estar bloqueando) e tente de novo.")
+
+
 def abrir_navegador(p):
     """Abre o Chromium no canto inferior direito e devolve (browser, context).
     Cada página nova deve ser aberta por nova_pagina() (ou passar por
     minimizar(), como a dos autos, que o portal abre em outra janela)."""
     esquerda, topo = _canto()
-    browser = p.chromium.launch(headless=False, args=[
-        f"--window-position={esquerda},{topo}",
-        f"--window-size={JANELA[0]},{JANELA[1]}",
-        *SEM_ECONOMIA,
-    ])
+    opcoes = dict(headless=False, args=[f"--window-position={esquerda},{topo}", f"--window-size={JANELA[0]},{JANELA[1]}",
+                                        *SEM_ECONOMIA])
+    try:
+        browser = p.chromium.launch(**opcoes)
+    except Exception as erro:
+        if "Executable doesn't exist" not in str(erro):
+            raise
+        baixar_navegador()
+        browser = p.chromium.launch(**opcoes)
     context = browser.new_context(accept_downloads=True, viewport={"width": TAMANHO[0], "height": TAMANHO[1]},
                                   permissions=PERMISSOES)
     return browser, context

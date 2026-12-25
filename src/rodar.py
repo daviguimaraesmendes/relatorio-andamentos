@@ -11,9 +11,7 @@ coletado de novo; ao começar o ciclo seguinte (outro mês), use --novo-ciclo.
 """
 import datetime
 import os
-import subprocess
 import sys
-import time
 import urllib.request
 
 if "--projeto" in sys.argv:  # antes de importar comum: define o relatório ativo
@@ -80,10 +78,8 @@ def main():
     extrair.rodar()
     # o modelo local só roda durante o resumo: liga aqui e desliga no fim
     servidor = None
-    exe = ia_local.ollama_exe()
-    if not ollama_no_ar() and exe:
-        servidor = subprocess.Popen([exe, "serve"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        time.sleep(3)
+    if not ollama_no_ar():
+        servidor = ia_local.ligar_servidor()     # espera ficar pronto (até 30 s): 3 s fixos não bastavam em computador lento
     try:
         resumir.rodar()
     finally:

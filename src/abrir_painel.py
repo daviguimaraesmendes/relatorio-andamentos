@@ -11,6 +11,7 @@
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 import time
@@ -21,6 +22,7 @@ from pathlib import Path
 
 AQUI = Path(__file__).resolve().parent
 WINDOWS = sys.platform.startswith("win")
+AVISOU = []          # avisos escritos na janela, que a pessoa precisa ter tempo de ler
 
 
 def porta():
@@ -34,8 +36,18 @@ def _get(url, timeout=3):
         return r.status, r.read().decode("utf-8", "replace")
 
 
+def porta_aceita(porta_):
+    """Há alguém escutando a porta, mesmo que não responda?"""
+    try:
+        socket.create_connection(("127.0.0.1", porta_), timeout=1).close()
+        return True
+    except OSError:
+        return False
+
+
 def estado_do_painel(porta_):
-    """'parado' | 'atual' | 'velho' | 'ocupado_velho' | 'ocupado' (ocupado = coleta ou tarefa em andamento)."""
+    """'parado' | 'sem_resposta' (há um painel aberto, mas não responde agora) | 'atual' | 'velho' |
+    'ocupado_velho' | 'ocupado' (ocupado = coleta ou tarefa em andamento)."""
     base = f"http://127.0.0.1:{porta_}"
     try:
         _get(base + "/atencao.json", 2)
@@ -45,7 +57,7 @@ def estado_do_painel(porta_):
         except urllib.error.HTTPError:
             pass                       # respondeu (mesmo com erro): há um servidor
         except Exception:
-            return "parado"
+            return "sem_resposta" if porta_aceita(porta_) else "parado"
     try:
         _, corpo = _get(base + "/versao.json")
         d = json.loads(corpo)
@@ -71,9 +83,10 @@ def pids_na_porta(porta_):
     """PIDs que escutam a porta (vazio se não souber)."""
     try:
         if WINDOWS:
-            saida = subprocess.run(["netstat", "-ano", "-p", "TCP"], capture_output=True, text=True, timeout=15).stdout
-            return sorted({int(m.group(1)) for linha in saida.splitlines() if "LISTENING" in linha and f":{porta_} " in linha
-                           for m in [re.search(r"(\d+)\s*$", linha.strip())] if m})
+            saida = subprocess.run(["netstat", "-ano", "-p", "TCP"], capture_output=True, text=True, errors="replace", timeout=15).stdout
+            # quem escuta tem endereço externo zerado; o nome do estado ("LISTENING") muda com o idioma do Windows
+            return sorted({int(m.group(1)) for linha in saida.splitlines()
+                           for m in [re.match(rf"\s*TCP\s+\S+:{porta_}\s+(?:0\.0\.0\.0|\[::\]):0\s.*?(\d+)\s*$", linha)] if m})
         saida = subprocess.run(["lsof", "-nP", f"-iTCP:{porta_}", "-sTCP:LISTEN", "-t"], capture_output=True, text=True, timeout=15).stdout
         return sorted({int(x) for x in saida.split()})
     except Exception:
@@ -91,7 +104,7 @@ def encerrar_servidor(porta_):
         except Exception:
             pass
     for _ in range(10):
-        if not pids_na_porta(porta_):
+        if not pids_na_porta(porta_) and not porta_aceita(porta_):
             return True
         time.sleep(1)
     return False
@@ -103,12 +116,24 @@ def principal(argv=None):
     p = porta()
     url = f"http://127.0.0.1:{p}/{tela}"
     estado = estado_do_painel(p)
+    for _ in range(3):                           # pode estar só ocupado, gerando um arquivo
+        if estado != "sem_resposta":
+            break
+        time.sleep(2)
+        estado = estado_do_painel(p)
+    if estado == "sem_resposta":
+        print("O painel já está aberto, mas não está respondendo. Espere um minuto e recarregue a página. Se continuar assim, "
+              "feche a outra janela do painel e abra de novo.", flush=True)
+        AVISOU.append(estado)
+        webbrowser.open(url)
+        return 0
     if estado == "atual" or estado == "ocupado":
         webbrowser.open(url)
         return 0
     if estado == "ocupado_velho":
         print("Há uma coleta ou tarefa em andamento num painel de versão ANTIGA. Não vou reiniciar agora para não perdê-la.\n"
               "Quando terminar, feche a janela do painel e abra de novo.", flush=True)
+        AVISOU.append(estado)
         webbrowser.open(url)
         return 0
     if estado == "velho":
@@ -129,11 +154,21 @@ def _direto():
     return subprocess.call([sys.executable, "revisao.py", "--abrir"])
 
 
+def segurar_janela(codigo):
+    """No Windows, a janela aberta pelo atalho some assim que o programa termina, e a mensagem de erro vai junto."""
+    if WINDOWS and (codigo or AVISOU) and not os.environ.get("PAINEL_PELO_BAT"):      # o .bat já tem a sua pausa
+        try:
+            input("\nAperte Enter para fechar esta janela.")
+        except (EOFError, KeyboardInterrupt):
+            pass
+    return codigo
+
+
 if __name__ == "__main__":
     try:
-        sys.exit(principal())
+        sys.exit(segurar_janela(principal()))
     except SystemExit:
         raise
     except Exception as erro:  # noqa: BLE001 - o lançador nunca pode impedir o painel de abrir
         print(f"Aviso: o lançador falhou ({type(erro).__name__}: {erro}); abrindo o painel direto.", flush=True)
-        sys.exit(_direto())
+        sys.exit(segurar_janela(_direto()))

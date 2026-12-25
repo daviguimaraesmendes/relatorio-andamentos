@@ -12,7 +12,9 @@ Os caminhos dependem do relatório (projeto) ativo; ver usar_projeto().
 import json
 import os
 import re
+import sys
 import tempfile
+import time
 import unicodedata
 from pathlib import Path
 
@@ -111,9 +113,70 @@ def _inicial():
 
 def load_json(path, default):
     path = Path(path)
-    if not path.exists():
-        return default
-    return json.loads(path.read_text(encoding="utf-8"))
+    for espera in (*ESPERAS_ARQUIVO_EM_USO, None):
+        if not path.exists():
+            return default
+        try:
+            return json.loads(path.read_text(encoding="utf-8-sig"))     # -sig: o Bloco de Notas pode gravar com BOM
+        except PermissionError:                  # Windows: o arquivo está sendo trocado neste instante
+            if espera is None:
+                raise
+            time.sleep(espera)
+
+
+# No Windows não se troca nem se lê um arquivo que outro programa segura (o painel lendo enquanto a coleta grava, o antivírus,
+# o Excel). Quase sempre passa em milésimos: vale esperar um pouco antes de desistir. No total, cerca de 3 segundos.
+ESPERAS_ARQUIVO_EM_USO = (0.02, 0.05, 0.1, 0.2, 0.4, 0.8, 1.5)
+
+
+class ArquivoEmUso(PermissionError):
+    """O arquivo está preso por outro programa. A mensagem já serve para a pessoa."""
+
+
+def trocar_arquivo(origem, destino):
+    """`os.replace` que espera o outro programa soltar o arquivo. Se não soltar, apaga a origem (provisória) e levanta
+    ArquivoEmUso com o que fazer."""
+    for espera in (*ESPERAS_ARQUIVO_EM_USO, None):
+        try:
+            os.replace(origem, destino)
+            return
+        except PermissionError:
+            if espera is None:
+                Path(origem).unlink(missing_ok=True)
+                raise ArquivoEmUso(f"O arquivo \"{Path(destino).name}\" está em uso por outro programa (Excel ou Word, por "
+                                   "exemplo). Feche-o e tente de novo.") from None
+            time.sleep(espera)
+
+
+def pid_vivo(pid):
+    """O programa com este número ainda está rodando? No Windows `os.kill(pid, 0)` NÃO serve: lá o 0 é um Ctrl+C."""
+    try:
+        pid = int(pid)
+    except (TypeError, ValueError):
+        return False
+    if sys.platform.startswith("win"):
+        import ctypes
+        from ctypes import wintypes
+        k = ctypes.WinDLL("kernel32", use_last_error=True)
+        k.OpenProcess.restype = wintypes.HANDLE
+        k.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
+        k.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+        k.CloseHandle.argtypes = [wintypes.HANDLE]
+        h = k.OpenProcess(0x1000, False, pid)
+        if not h:
+            return ctypes.get_last_error() == 5      # acesso negado: existe, mas é de outro usuário
+        try:
+            codigo = wintypes.DWORD()
+            return not k.GetExitCodeProcess(h, ctypes.byref(codigo)) or codigo.value == 259     # 259 = ainda rodando
+        finally:
+            k.CloseHandle(h)
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return True
 
 
 def save_json(path, data):
@@ -124,7 +187,7 @@ def save_json(path, data):
     fd, tmp = tempfile.mkstemp(dir=path.parent, suffix=".tmp")
     with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
-    os.replace(tmp, path)
+    trocar_arquivo(tmp, path)
 
 
 def config():
@@ -145,6 +208,38 @@ def eventos():
 
 def salvar_eventos(lista):
     save_json(EVENTOS_FILE, lista)
+
+
+class EventosEmUso:
+    """Os eventos para um trabalho DEMORADO (coleta, resumo por IA, geração de arquivos), durante o qual a pessoa pode
+    continuar revisando. Trabalha-se em `.lista`; `gravar()` relê o disco e só troca o que o trabalho mudou: evento que
+    a pessoa aprovou, corrigiu ou descartou nesse meio tempo fica como ela deixou (antes, a gravação do trabalho
+    desfazia a revisão). Pode ser chamado várias vezes."""
+
+    def __init__(self):
+        self.lista = eventos()
+        self._base = {k: self._retrato(ev) for k, ev in self._com_chave(self.lista)}
+
+    @staticmethod
+    def _com_chave(lista):
+        return [(ev.get("id") or f"#{i}", ev) for i, ev in enumerate(lista)]
+
+    @staticmethod
+    def _retrato(ev):
+        return json.dumps(ev, ensure_ascii=False, sort_keys=True, default=str)
+
+    def gravar(self):
+        no_disco = dict(self._com_chave(eventos()))
+        meus = self._com_chave(self.lista)
+        for chave, ev in meus:
+            atual = no_disco.get(chave)
+            if atual is not None and self._retrato(atual) != self._base.get(chave):
+                atual = dict(atual)
+                ev.clear()                       # no lugar: quem guarda referência ao evento vê a versão da pessoa
+                ev.update(atual)
+        proprias = {chave for chave, _ in meus}
+        salvar_eventos(self.lista + [ev for chave, ev in no_disco.items() if chave not in proprias])
+        self._base = {chave: self._retrato(ev) for chave, ev in meus}
 
 
 def versao_do_programa():

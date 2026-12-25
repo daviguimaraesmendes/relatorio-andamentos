@@ -89,7 +89,7 @@ def _gravar_trava(dados):
     temp = alvo.with_name(f"{alvo.name}.{os.getpid()}.{uuid.uuid4().hex[:6]}.tmp")
     try:
         temp.write_text(json.dumps(dados, ensure_ascii=False), encoding="utf-8")
-        os.replace(temp, alvo)
+        comum.trocar_arquivo(temp, alvo)
     finally:
         temp.unlink(missing_ok=True)
 

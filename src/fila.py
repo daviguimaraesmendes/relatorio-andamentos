@@ -197,24 +197,7 @@ def _trava_de_arquivo(caminho):
                     pass
 
 
-def _pid_vivo(pid):
-    if sys.platform.startswith("win"):
-        try:
-            import ctypes
-            h = ctypes.windll.kernel32.OpenProcess(0x1000, False, int(pid))
-            if h:
-                ctypes.windll.kernel32.CloseHandle(h)
-                return True
-            return False
-        except Exception:
-            return True
-    try:
-        os.kill(int(pid), 0)
-        return True
-    except ProcessLookupError:
-        return False
-    except OSError:
-        return True
+_pid_vivo = comum.pid_vivo
 
 
 def _pasta_do_projeto(projeto):
@@ -998,7 +981,8 @@ class ColetorReal:
         if trabalhista:
             proc["indicio_2grau"] = _datajud_indica_segundo_grau(processo["numero"])
         estado = comum.load_json(comum.ESTADO_FILE, {})
-        lista = comum.eventos()
+        trabalho = comum.EventosEmUso()          # a pessoa pode revisar enquanto este processo é lido
+        lista = trabalho.lista
         antes = len(lista)
         erro, relato = None, {}
         try:
@@ -1010,7 +994,7 @@ class ColetorReal:
                 self.fechar()
         finally:
             comum.save_json(comum.ESTADO_FILE, estado)
-            comum.salvar_eventos(lista)
+            trabalho.gravar()
         if erro and erro["codigo"] == "nao_encontrado" and parece_fisico(processo["numero"]):
             erro = {"codigo": "fisico", "mensagem": _MENSAGENS["fisico"]}
         movimentos, documentos = eventos_para_resultado(lista[antes:])
