@@ -25,7 +25,7 @@ import urllib.request
 from difflib import SequenceMatcher
 from pathlib import Path
 
-from comum import config, eventos, normalizar, salvar_eventos
+from comum import config, normalizar
 from traduzir import autoria, frase_documento, traduzir_movimento
 import carteira as cart
 import comum
@@ -145,6 +145,9 @@ def modelo_escolhido():
 
 
 def _ollama(caminho, corpo=None, timeout=300):
+    import ia_local
+    if not ia_local.porta_aberta():              # no Windows, cada tentativa com a IA desligada custaria 2 s por documento
+        raise urllib.error.URLError("a IA local está desligada")
     url = config().get("ollama_url", "http://127.0.0.1:11434") + caminho
     dados = json.dumps(corpo).encode() if corpo is not None else None
     req = urllib.request.Request(url, data=dados, headers={"Content-Type": "application/json"})
@@ -473,7 +476,8 @@ def rodar():
     falta = ollama_pronto(modelo)
     if falta and ia.selo_para(perfil, "") == "local":
         print(f"Aviso: {falta} Os documentos entram na revisão sem resumo.")
-    lista = eventos()
+    trabalho = comum.EventosEmUso()              # o modelo local demora: a pessoa pode revisar enquanto isso
+    lista = trabalho.lista
     marcar_repetidos(lista)
     docs_da_rodada = {(e["numero"], e["detectado_em"][:10]) for e in lista if e["tipo_evento"] == "documento"}
     n = 0
@@ -483,7 +487,7 @@ def rodar():
         elif ev["tipo_evento"] == "documento" and ev["status"] in ("extraido", "sem_arquivo"):
             print(f"  resumindo {ev['numero']} – {ev['tipo']}...")
             processar_documento(ev, modelo, falta, perfil=perfil); n += 1
-            salvar_eventos(lista)  # salva a cada documento: o modelo local é lento
+            trabalho.gravar()  # salva a cada documento: o modelo local é lento
     # andamentos diferentes que viram a mesma frase no mesmo dia (ex.: "Encerrada" e
     # "Levantada" a suspensão): uma linha só
     vistos = set()
@@ -493,7 +497,7 @@ def rodar():
             if chave in vistos:
                 ev.update(status="descartado", motivo="Mesma informação no mesmo dia.")
             vistos.add(chave)
-    salvar_eventos(lista)
+    trabalho.gravar()
     print(f"{n} evento(s) processado(s).")
 
 

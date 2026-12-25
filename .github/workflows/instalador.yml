@@ -18,8 +18,10 @@ permissions:
   contents: write
 
 jobs:
-  windows:
+  # A suíte inteira no Windows: é nele que estão os usuários, e o que só falha lá não aparece no Mac nem no Linux
+  testes:
     runs-on: windows-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
@@ -27,11 +29,23 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Testes automáticos
+      - name: Suíte inteira
         shell: pwsh
         run: |
           python -m pip install -q -r requirements.txt
-          python -m unittest tests.test_ia_local tests.test_pipeline tests.test_abrir_painel -v
+          python -m playwright install chromium
+          if ($LASTEXITCODE -ne 0) { throw "Falha ao baixar o navegador" }
+          python tests/rodar_em_paralelo.py
+
+  windows:
+    needs: testes
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
 
       - name: Versão
         id: versao

@@ -35,11 +35,14 @@ ORIENTACAO = {
              "apareceu (certificado e código) e a coleta continua.",
     "dialogo": "O PJe Office não abriu o diálogo da senha. Abra o PJe Office (o programa do certificado), deixe-o aberto "
                "e clique em \"Retomar\".",
-    "preencher": "O Mac não deixou o programa preencher a senha no PJe Office. Em Ajustes do Sistema > Privacidade e "
+    "preencher": "O programa não conseguiu digitar a senha no PJe Office. Digite-a você mesmo na janela \"Informe a senha\" e "
+                 "continue o login na janela do navegador. Se o PJe Office foi aberto como administrador, feche-o e abra "
+                 "normalmente." if WINDOWS else
+                 "O Mac não deixou o programa preencher a senha no PJe Office. Em Ajustes do Sistema > Privacidade e "
                  "Segurança > Acessibilidade, permita o Terminal (ou o aplicativo que abre o painel) e tente de novo.",
     "totp": "O jus.br pediu o código do autenticador, mas ele não está cadastrado. Cadastre o segredo em \"Acesso e escritório\".",
-    "confirmacao": "O jus.br não confirmou a entrada: o código do autenticador pode ter sido recusado (relógio do Mac "
-                   "desajustado?) ou apareceu uma tela nova. Termine o login na janela que apareceu.",
+    "confirmacao": "O jus.br não confirmou a entrada: o código do autenticador pode ter sido recusado (relógio do "
+                   "computador desajustado?) ou apareceu uma tela nova. Termine o login na janela que apareceu.",
 }
 
 
@@ -49,8 +52,10 @@ def pje_office_aberto():
         if MAC:
             return subprocess.run(["pgrep", "-fi", "pjeoffice"], capture_output=True, timeout=5).returncode == 0
         if WINDOWS:
-            saida = subprocess.run(["tasklist"], capture_output=True, text=True, timeout=10).stdout.lower()
-            return "pjeoffice" in saida or "pje office" in saida
+            saida = subprocess.run(["tasklist"], capture_output=True, text=True, errors="replace", timeout=10).stdout.lower()
+            if "pjeoffice" in saida or "pje office" in saida:
+                return True
+            return None if re.search(r"\bjavaw?\.exe", saida) else False     # pode ser ele, rodando pelo Java
     except Exception:
         pass
     return None
@@ -153,8 +158,8 @@ def _dialogo_aberto():
             return False
     if WINDOWS:
         try:
-            from pywinauto import Desktop
-            return Desktop(backend="win32").window(title_re=f".*{TITULO_DIALOGO}.*").exists(timeout=0.5)
+            import janelas_win
+            return janelas_win.escolher_dialogo(janelas_win.janelas(), TITULO_DIALOGO) is not None
         except Exception:
             return False
     return False
@@ -163,6 +168,12 @@ def _dialogo_aberto():
 def janelas_do_pje_office():
     """Títulos das janelas abertas do PJe Office (processo `java`), para o diagnóstico quando o diálogo não aparece:
     mostram se o título é outro ou se há outra janela (aviso, atualização) na frente. Só títulos, nada pessoal."""
+    if WINDOWS:
+        try:
+            import janelas_win
+            return janelas_win.titulos_do_pje_office()
+        except Exception:
+            return []
     if not MAC:
         return []
     script = '''tell application "System Events"
@@ -188,6 +199,12 @@ def liberar_permissao_do_navegador():
     não aparece: foi a causa do login automático que "não funcionava" (a ferramenta antiga jusbr-autologin já clicava
     nele). Clica em Permitir nas janelas do navegador da automação (Chrome for Testing / Chromium), nunca no Chrome
     pessoal da pessoa. True se clicou."""
+    if WINDOWS:
+        try:
+            import janelas_win
+            return janelas_win.clicar_permitir()
+        except Exception:
+            return False
     if not MAC:
         return False
     script = '''tell application "System Events"
@@ -237,17 +254,10 @@ def _preencher_dialogo(senha):
         return subprocess.run(["osascript", "-e", script], env=env, capture_output=True).returncode == 0
     if WINDOWS:
         try:
-            from pywinauto import Desktop
-            from pywinauto.keyboard import send_keys
-            janela = Desktop(backend="win32").window(title_re=f".*{TITULO_DIALOGO}.*")
-            janela.set_focus()
-            time.sleep(0.3)
-            escapada = re.sub(r"([{}+^%~()\[\]])", r"{\1}", senha)  # caracteres especiais do send_keys
-            send_keys(escapada, with_spaces=True, pause=0.02)
-            send_keys("{ENTER}")
-            return True
-        except Exception as e:
-            print(f"Não consegui preencher o diálogo do PJe Office ({e}).", flush=True)
+            import janelas_win
+            return janelas_win.digitar_senha(senha, TITULO_DIALOGO)
+        except Exception as e:                   # só o tipo: a mensagem poderia trazer o que ia ser digitado
+            print(f"Não consegui preencher o diálogo do PJe Office ({type(e).__name__}).", flush=True)
             return False
     return False
 
@@ -291,6 +301,9 @@ def login_automatico(page, limite_dialogo=90):
         if rodada % 2 == 0 and liberar_permissao_do_navegador():
             print("Permissão do navegador para abrir o PJe Office concedida.", flush=True)
         rodada += 1
+        if WINDOWS and rodada == 15:             # aviso do navegador não aparece com a janela minimizada: mostra para dar para clicar
+            import janela
+            janela.mostrar(page)
         time.sleep(1)
     if not _dialogo_aberto():
         print("O diálogo do PJe Office não apareceu. Confira se o PJe Office está aberto.", flush=True)
@@ -298,8 +311,9 @@ def login_automatico(page, limite_dialogo=90):
         janelas = janelas_do_pje_office()
         if janelas:
             extra["janelas_do_pje"] = janelas
-        registrar_falha("preencher" if extra else "dialogo",
-                        "O Mac barrou o acesso ao PJe Office (Acessibilidade)." if extra
+        barrado = "acessibilidade" in extra
+        registrar_falha("preencher" if barrado else "dialogo",
+                        "O Mac barrou o acesso ao PJe Office (Acessibilidade)." if barrado
                         else f"O diálogo \"{TITULO_DIALOGO}\" do PJe Office não apareceu em {limite_dialogo} s.", **extra)
         return False
     if not _preencher_dialogo(senha):

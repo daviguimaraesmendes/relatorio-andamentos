@@ -919,11 +919,20 @@ def _log(texto):
             pass
 
 
+def _so_trabalhista_com_pdpj():
+    """A coleta dispensa o certificado do jus.br? Sim, se todos os processos são da Justiça do Trabalho e a conta do PDPJ
+    está cadastrada."""
+    import acesso
+    import coletor
+    numeros = list(comum.carteira())
+    return bool(numeros) and all(acesso.situacao_pdpj().values()) and all(coletor.e_trabalhista(n) for n in numeros)
+
+
 def _criar_coletor():
     if FABRICA_DE_COLETOR is not None:
         return FABRICA_DE_COLETOR()
     import acesso
-    if not all(acesso.situacao().values()):
+    if not all(acesso.situacao().values()) and not _so_trabalhista_com_pdpj():
         raise Indisponivel("Falta configurar o acesso (senha do certificado e código do autenticador). Use \"Acesso e escritório\".")
     return modulo("fila", "A coleta nos tribunais").ColetorReal()
 

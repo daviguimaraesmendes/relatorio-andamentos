@@ -4,3 +4,6 @@
 *.sh      text eol=lf
 *.command text eol=lf
 *.py      text eol=lf
+# conferidas por código de verificação (dashboard.py): o git do Windows não pode trocar o fim de linha
+src/modelos/** -text
+tests/fixtures/** -text

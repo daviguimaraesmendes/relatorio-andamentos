@@ -305,7 +305,8 @@ class Painel(unittest.TestCase):
         self.get("/", nome="GET / com tarefa em andamento", contem=("tarefa em andamento: Atualização no jus.br",))
         self.seguir(self.post("/tarefa", {"tipo": "conferencia"}, nome="POST /tarefa com outra em andamento"),
                     "mensagem /tarefa duplicada", contem=("Já há uma tarefa em andamento. Aguarde ou interrompa.",))
-        with mock.patch("os.killpg") as killpg, mock.patch("os.getpgid", lambda pid: pid + 1):
+        with mock.patch("painel.atualizar.WINDOWS", False), mock.patch("os.killpg", create=True) as killpg, \
+                mock.patch("os.getpgid", lambda pid: pid + 1, create=True):
             self.seguir(self.post("/interromper", nome="POST /interromper"), "mensagem /interromper",
                         contem=("Tarefa interrompida. O que já foi coletado fica salvo.",))
             REGISTRO["killpg"] = [list(map(str, c.args)) for c in killpg.call_args_list]
@@ -314,7 +315,7 @@ class Painel(unittest.TestCase):
         ProcFalso.codigo = 0
         self.get("/atualizar", nome="GET /atualizar tarefa concluída", contem=("concluída (código 0)", "Ir para a revisão"),
                  ausente=("action='/interromper'",))
-        with mock.patch("os.killpg") as killpg:
+        with mock.patch("os.killpg", create=True) as killpg:
             self.post("/interromper", nome="POST /interromper sem tarefa rodando")
             self.assertEqual(killpg.call_args_list, [])
         self.post("/tarefa", {"tipo": "conferencia", "dias": "ab12"}, nome="POST /tarefa conferência")
@@ -363,7 +364,8 @@ class Painel(unittest.TestCase):
         r = self.post("/planilha", {"modelo": (io.BytesIO(modelo.read_bytes()), "2026-09-01 - Relatório Exemplo - atualizada.xlsx"),
                                     "sem_novidade": "1"}, nome="POST /planilha gera", content_type="multipart/form-data")
         self.seguir(r, "mensagem /planilha gerada", contem=("Planilha gerada: 1 processo(s) atualizado(s).",
-                                                            "Planilhas geradas", "Mostrar no Finder", "/relatorio?p=planilhas/"))
+                                                            "Planilhas geradas",
+                                                            "Mostrar no Explorador" if sys.platform.startswith("win") else "Mostrar no Finder", "/relatorio?p=planilhas/"))
         gerados = sorted((comum.RELATORIOS_DIR / "planilhas").glob("*.xlsx"))
         self.assertEqual(len(gerados), 1)
         REGISTRO["planilha gerada"] = re.sub(r"^\d{4}-\d{2}-\d{2}", "«HOJE»", gerados[0].name)
@@ -492,6 +494,8 @@ class Painel(unittest.TestCase):
         if "carteira depois" not in REGISTRO:
             self.skipTest("rode a classe inteira (os passos anteriores alimentam o registro)")
         atual = json.loads(json.dumps(REGISTRO, ensure_ascii=False, sort_keys=True))
+        if sys.platform.startswith("win"):
+            self.skipTest("o instantâneo é gravado no Mac/Linux: caminhos e nomes de botões mudam no Windows (os passos acima valem)")
         if os.environ.get("PAINEL_GRAVAR"):
             GOLDEN.parent.mkdir(parents=True, exist_ok=True)
             GOLDEN.write_text(json.dumps(atual, ensure_ascii=False, indent=1, sort_keys=True) + "\n", encoding="utf-8")

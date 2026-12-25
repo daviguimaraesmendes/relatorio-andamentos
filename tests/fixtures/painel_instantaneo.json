@@ -545,87 +545,87 @@
   "tipo": "text/html"
  },
  "POST sem token /acesso": {
-  "sha256": "c47a2202d244b6bc",
+  "sha256": "97ebcd7c1f59e18f",
   "status": 403,
-  "tamanho": 213,
+  "tamanho": 16675,
   "tipo": "text/html"
  },
  "POST sem token /cadastro/cliente": {
-  "sha256": "c47a2202d244b6bc",
+  "sha256": "97ebcd7c1f59e18f",
   "status": 403,
-  "tamanho": 213,
+  "tamanho": 16675,
   "tipo": "text/html"
  },
  "POST sem token /cadastro/completar": {
-  "sha256": "c47a2202d244b6bc",
+  "sha256": "97ebcd7c1f59e18f",
   "status": 403,
-  "tamanho": 213,
+  "tamanho": 16675,
   "tipo": "text/html"
  },
  "POST sem token /cadastro/descobrir": {
-  "sha256": "c47a2202d244b6bc",
+  "sha256": "97ebcd7c1f59e18f",
   "status": 403,
-  "tamanho": 213,
+  "tamanho": 16675,
   "tipo": "text/html"
  },
  "POST sem token /cadastro/importar": {
-  "sha256": "c47a2202d244b6bc",
+  "sha256": "97ebcd7c1f59e18f",
   "status": 403,
-  "tamanho": 213,
+  "tamanho": 16675,
   "tipo": "text/html"
  },
  "POST sem token /cadastro/pendente": {
-  "sha256": "c47a2202d244b6bc",
+  "sha256": "97ebcd7c1f59e18f",
   "status": 403,
-  "tamanho": 213,
+  "tamanho": 16675,
   "tipo": "text/html"
  },
  "POST sem token /cadastro/processo": {
-  "sha256": "c47a2202d244b6bc",
+  "sha256": "97ebcd7c1f59e18f",
   "status": 403,
-  "tamanho": 213,
+  "tamanho": 16675,
   "tipo": "text/html"
  },
  "POST sem token /config": {
-  "sha256": "c47a2202d244b6bc",
+  "sha256": "97ebcd7c1f59e18f",
   "status": 403,
-  "tamanho": 213,
+  "tamanho": 16675,
   "tipo": "text/html"
  },
  "POST sem token /evento": {
-  "sha256": "c47a2202d244b6bc",
+  "sha256": "97ebcd7c1f59e18f",
   "status": 403,
-  "tamanho": 213,
+  "tamanho": 16675,
   "tipo": "text/html"
  },
  "POST sem token /interromper": {
-  "sha256": "c47a2202d244b6bc",
+  "sha256": "97ebcd7c1f59e18f",
   "status": 403,
-  "tamanho": 213,
+  "tamanho": 16675,
   "tipo": "text/html"
  },
  "POST sem token /mostrar": {
-  "sha256": "c47a2202d244b6bc",
+  "sha256": "97ebcd7c1f59e18f",
   "status": 403,
-  "tamanho": 213,
+  "tamanho": 16675,
   "tipo": "text/html"
  },
  "POST sem token /novo": {
-  "sha256": "c47a2202d244b6bc",
+  "sha256": "97ebcd7c1f59e18f",
   "status": 403,
-  "tamanho": 213,
+  "tamanho": 16675,
   "tipo": "text/html"
  },
  "POST sem token /planilha": {
-  "sha256": "c47a2202d244b6bc",
+  "sha256": "97ebcd7c1f59e18f",
   "status": 403,
-  "tamanho": 213,
+  "tamanho": 16675,
   "tipo": "text/html"
  },
  "POST sem token /tarefa": {
-  "sha256": "c47a2202d244b6bc",
+  "sha256": "97ebcd7c1f59e18f",
   "status": 403,
-  "tamanho": 213,
+  "tamanho": 16675,
   "tipo": "text/html"
  },
  "carteira depois": [
@@ -892,6 +892,8 @@
   {
    "args": [
     "/usr/bin/python3",
+    "-X",
+    "utf8",
     "-u",
     "«RAIZ»/src/rodar.py",
     "--projeto",
@@ -911,6 +913,8 @@
   {
    "args": [
     "/usr/bin/python3",
+    "-X",
+    "utf8",
     "-u",
     "«RAIZ»/src/conferencia.py",
     "--projeto",
@@ -931,6 +935,8 @@
   {
    "args": [
     "/usr/bin/python3",
+    "-X",
+    "utf8",
     "-u",
     "«RAIZ»/src/coletor.py",
     "--testar-login"

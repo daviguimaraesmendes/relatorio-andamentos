@@ -914,7 +914,8 @@ def processar_eventos(slug=None, *, profundidade=None, ao_progresso=None, resumo
         _progresso(ao_progresso, "processamento", "Lendo o texto dos documentos coletados")
         with contextlib.redirect_stdout(io.StringIO()):
             extrair.rodar()
-        lista = comum.eventos()
+        trabalho = comum.EventosEmUso()          # os resumos demoram: a pessoa pode revisar enquanto isso
+        lista = trabalho.lista
         fichas = ficha.carregar(todas=True)
         principal_de = {n: f for f in fichas for n in ficha.todos_os_numeros(f)}
         resumir.marcar_repetidos(lista)
@@ -945,7 +946,7 @@ def processar_eventos(slug=None, *, profundidade=None, ao_progresso=None, resumo
                     ev.update(status="descartado", motivo="Mesma informação no mesmo dia.")
                     cont["descartados"] += 1
                 vistos.add(chave)
-        comum.salvar_eventos(lista)
+        trabalho.gravar()
         return cont
 
 
@@ -1718,7 +1719,8 @@ def entregar(projeto=None, entregas=None, *, data_base=None, moldes=None, tipo="
         todas = fichas if subconjunto else ficha.carregar(todas=True)
         base_iso = ficha.parse_data(data_base) or _hoje()
         nome_relatorio = comum.projeto().get("nome", slug)
-        lista_eventos = comum.eventos()
+        trabalho = comum.EventosEmUso()
+        lista_eventos = trabalho.lista
         aprovados = [e for e in lista_eventos if e.get("status") == "aprovado"]
         relatados = [e for e in lista_eventos if e.get("status") == "relatado"]
         rodada = Path(rodada) if rodada else ent.nova_rodada(tipo)
@@ -1869,7 +1871,7 @@ def entregar(projeto=None, entregas=None, *, data_base=None, moldes=None, tipo="
         saida["relatados"] = relatados_agora
         if not subconjunto:
             if relatados_agora:
-                comum.salvar_eventos(lista_eventos)
+                trabalho.gravar()
             for f in todas:
                 if f.get("ultimo_texto_gravado"):
                     f.pop("precisa_relatorio_inicial", None)

@@ -78,6 +78,8 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 
+import comum
+
 NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
       "r": "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
       "rel": "http://schemas.openxmlformats.org/package/2006/relationships"}
@@ -289,7 +291,7 @@ class Pacote:
         with zipfile.ZipFile(tmp, "w") as out:
             for info in self._infos:
                 out.writestr(info, self._dados[info.filename], compress_type=info.compress_type)
-        os.replace(tmp, destino)
+        comum.trocar_arquivo(tmp, destino)
 
     # relacionamentos -----------------------------------------------------
     @staticmethod
@@ -1898,7 +1900,7 @@ def gravar(molde, estado, destino, *, aba=None, mapeamento=None, invalidar_cache
         if novos:
             raise ErroXlsx("A planilha gerada não passou na verificação interna e não foi entregue. "
                            "Nada foi gravado.", "validacao_pos_escrita", novos[:20])
-        os.replace(tmp, destino)
+        comum.trocar_arquivo(tmp, destino)
         res.update(acc)
         res.update(destino=destino, partes_alteradas=partes_alteradas, partes_removidas=partes_removidas,
                    cache_formulas=cache)

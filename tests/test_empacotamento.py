@@ -37,6 +37,7 @@ BASH = shutil.which("bash")
 
 # ------------------------------------------------------------------ 1. empacotar.sh
 
+@unittest.skipIf(sys.platform.startswith("win"), "empacotar.sh é ferramenta de quem mantém o programa, só para Mac e Linux")
 @unittest.skipUnless(BASH and shutil.which("python3"), "precisa de bash e python3 no PATH")
 class Empacotar(unittest.TestCase):
     def setUp(self):
@@ -173,7 +174,8 @@ class Empacotar(unittest.TestCase):
 # ------------------------------------------------------------------ 2. dependências
 
 IMPORT_PARA_PACOTE = {"docx": "python-docx", "yaml": "pyyaml", "PIL": "pillow", "bs4": "beautifulsoup4",
-                      "dateutil": "python-dateutil", "win32com": "pywin32", "win32api": "pywin32", "cv2": "opencv-python"}
+                      "dateutil": "python-dateutil", "win32com": "pywin32", "win32api": "pywin32", "cv2": "opencv-python",
+                      "werkzeug": "flask"}          # o Flask traz o werkzeug junto
 
 
 # usados só em teste, quando instalados (o teste se protege com try/except ou skip): não precisam constar

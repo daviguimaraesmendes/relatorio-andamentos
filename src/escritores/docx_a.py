@@ -109,6 +109,7 @@ from lxml import etree
 
 if not __package__:       # executado como script (python3 src/escritores/docx_a.py ...): põe src/ no caminho
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import comum  # noqa: E402
 import ficha as fch  # noqa: E402
 
 W_NS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main"
@@ -1454,7 +1455,7 @@ def _gravar_pacote(origem, destino, xml_novo):
             for info in zin.infolist():
                 dados = xml_novo if info.filename == PARTE_DOCUMENTO else zin.read(info.filename)
                 zout.writestr(info, dados)
-        os.replace(tmp, destino)
+        comum.trocar_arquivo(tmp, destino)
     finally:
         if os.path.exists(tmp):
             os.unlink(tmp)

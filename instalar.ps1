@@ -7,6 +7,12 @@ function Atualiza-Path { $env:Path = [Environment]::GetEnvironmentVariable("Path
 function Roda-Py($cmd, [string[]]$resto) {
   if ($cmd.Count -gt 1) { & $cmd[0] $cmd[1] @resto } else { & $cmd[0] @resto }
 }
+function Confere($etapa) {
+  if ($LASTEXITCODE -ne 0) {
+    Write-Host "`nNão consegui concluir: $etapa. Confira a internet (a rede do escritório ou o antivírus pode estar bloqueando) e rode de novo."
+    Read-Host "Enter para fechar"; exit 1
+  }
+}
 function Acha-Python {
   foreach ($c in @(@("py","-3.13"), @("py","-3.12"), @("py","-3.11"), @("python"))) {
     try {
@@ -37,11 +43,11 @@ if (-not $py) {
 Write-Host "ok"
 
 Write-Host "`n== 2/4 Ambiente da ferramenta (pacotes Python e navegador de automação, ~300 MB)"
-Roda-Py $py @("-m", "venv", ".venv")
+Roda-Py $py @("-m", "venv", ".venv"); Confere "criar o ambiente do Python"
 $vpy = Join-Path $PSScriptRoot ".venv\Scripts\python.exe"
 & $vpy -m pip install -q --upgrade pip
-& $vpy -m pip install -q -r requirements.txt
-& $vpy -m playwright install chromium
+& $vpy -m pip install -q -r requirements.txt; Confere "baixar os pacotes"
+& $vpy -m playwright install chromium; Confere "baixar o navegador de automação"
 New-Item -ItemType Directory -Force -Path projetos | Out-Null
 if (-not (Test-Path config.json)) { Copy-Item config.exemplo.json config.json }
 Write-Host "ok"

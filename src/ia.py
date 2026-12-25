@@ -609,6 +609,11 @@ class ProvedorAnthropic(ProvedorExterno):
         return texto, dados, getattr(resposta, "model", None)
 
 
+def _atalho_do_npm(exe):
+    """No Windows, o que o npm instala é um `.cmd`, e o interpretador dele corta o argumento na primeira quebra de linha."""
+    return str(exe).lower().endswith((".cmd", ".bat"))
+
+
 def localizar_claude(informado=None):
     """Caminho do executável do Claude Code neste computador, ou None. Vale primeiro o caminho informado
     no cadastro; depois o PATH, os lugares usuais de instalação e o Claude Code que acompanha o aplicativo
@@ -618,7 +623,8 @@ def localizar_claude(informado=None):
         return achado if achado and Path(achado).is_file() else None
     casa = Path.home()
     candidatos = [shutil.which("claude"), casa / ".local/bin/claude", casa / ".claude/local/claude",
-                  "/opt/homebrew/bin/claude", "/usr/local/bin/claude", casa / ".local/bin/claude.exe"]
+                  "/opt/homebrew/bin/claude", "/usr/local/bin/claude", casa / ".local/bin/claude.exe",
+                  casa / "AppData/Roaming/npm/claude.cmd"]
     for c in candidatos:
         if c and Path(c).is_file() and os.access(c, os.X_OK):
             return str(c)
@@ -651,7 +657,8 @@ class ProvedorClaudeCLI(ProvedorExterno):
 
     def _comando(self, exe, sistema, esquema):
         cmd = [exe, "-p", "--output-format", "json", "--tools", "", "--no-session-persistence",
-               "--setting-sources", "", "--system-prompt", sistema or "Responda em português, de forma objetiva."]
+               "--setting-sources", "", "--system-prompt",
+               " ".join(sistema.split()) if sistema and _atalho_do_npm(exe) else sistema or "Responda em português, de forma objetiva."]
         if self.modelo:
             cmd += ["--model", self.modelo]
         if self.config.get("esforco"):
@@ -854,7 +861,7 @@ def localizar_gemini(informado=None):
     casa = Path.home()
     candidatos = [shutil.which("gemini"), casa / ".local/bin/gemini", "/opt/homebrew/bin/gemini",
                   "/usr/local/bin/gemini", casa / ".npm-global/bin/gemini", casa / ".local/bin/gemini.cmd",
-                  casa / ".local/bin/gemini.exe"]
+                  casa / ".local/bin/gemini.exe", casa / "AppData/Roaming/npm/gemini.cmd"]
     for c in candidatos:
         if c and Path(c).is_file() and os.access(c, os.X_OK):
             return str(c)
@@ -880,10 +887,16 @@ class ProvedorGeminiCLI(ProvedorExterno):
     def _motor(self, modelo):
         return f"externo:{self.nome}:{modelo or self.modelo or 'padrao'}"
 
-    def _comando(self, exe, sistema, esquema):
+    def _instrucao(self, sistema, esquema):
         instrucao = sistema or "Responda em português, de forma objetiva."
         if esquema:
             instrucao += "\n\nResponda apenas com um objeto JSON neste esquema:\n" + json.dumps(esquema, ensure_ascii=False)
+        return instrucao
+
+    def _comando(self, exe, sistema, esquema):
+        # atalho do npm no Windows: a instrução inteira vai na entrada, junto do documento (ver `_chamar`)
+        instrucao = ("Siga as instruções do início do texto recebido na entrada." if _atalho_do_npm(exe)
+                     else self._instrucao(sistema, esquema))
         cmd = [exe, "-p", instrucao, "--output-format", "json"]
         if self.modelo:
             cmd += ["-m", self.modelo]
@@ -894,6 +907,8 @@ class ProvedorGeminiCLI(ProvedorExterno):
         if not exe:
             raise ErroProvedor("ia_cli_ausente", "O Gemini CLI não foi encontrado neste computador. Instale-o "
                                                   "(@google/gemini-cli) ou informe o caminho no cadastro do provedor.")
+        if _atalho_do_npm(exe):
+            usuario = f"{self._instrucao(sistema, esquema)}\n\n{usuario}"
         ambiente = {k: v for k, v in os.environ.items() if k not in VARIAVEIS_DE_API}
         with tempfile.TemporaryDirectory(prefix="relatorio-ia-") as pasta:
             try:

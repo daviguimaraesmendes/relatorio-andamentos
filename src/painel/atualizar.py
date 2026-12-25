@@ -106,7 +106,9 @@ def registrar(app, TOKEN, cabecalho, token_ok):
             return _ir(volta_para("/atualizar"), "Já há uma tarefa em andamento. Aguarde ou interrompa.")
         tipo = request.form.get("tipo")
         raiz = comum.RAIZ
-        py = [sys.executable, "-u"]
+        # -X utf8: sem isto, no Windows os acentos do log saem trocados e um caractere incomum derruba a tarefa. Vai na linha de
+        # comando porque o Python do instalador ignora as variáveis PYTHON*.
+        py = [sys.executable, "-X", "utf8", "-u"]
         if tipo == "rodada":
             args = py + [str(raiz / "src" / "rodar.py"), "--projeto", comum.PROJETO]
             if request.form.get("desde"):

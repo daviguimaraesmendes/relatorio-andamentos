@@ -6,11 +6,13 @@
 import json
 import os
 import shutil
+import socket
 import subprocess
 import sys
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 
@@ -42,7 +44,29 @@ def ollama_exe():
     return next((str(c) for c in candidatos if c.exists()), None)
 
 
+_FECHADA = {}         # porta -> quando foi vista fechada
+
+
+def porta_aberta():
+    """No Windows, descobrir pela internet local que nada escuta a porta leva 2 s; perguntar antes, com prazo curto, evita
+    que toda abertura da tela IA espere isso. "Fechada" vale por 3 s: um lote de documentos não paga a espera um a um. Endereço que não é deste computador segue o caminho normal."""
+    u = urllib.parse.urlparse(_url())
+    if u.hostname not in ("127.0.0.1", "localhost"):
+        return True
+    porta = u.port or 80
+    if time.monotonic() - _FECHADA.get(porta, float("-inf")) < 3:
+        return False
+    try:
+        socket.create_connection(("127.0.0.1", porta), timeout=0.3).close()
+        return True
+    except OSError:
+        _FECHADA[porta] = time.monotonic()
+        return False
+
+
 def servidor_no_ar():
+    if not porta_aberta():
+        return False
     try:
         urllib.request.urlopen(_url() + "/api/tags", timeout=2)
         return True
@@ -57,6 +81,8 @@ def _tem_o_nome(modelo, nomes):
 def modelo_baixado(modelo):
     """Pergunta ao servidor; se ele estiver desligado, olha o manifesto na pasta de modelos."""
     try:
+        if not porta_aberta():
+            raise OSError("servidor desligado")
         with urllib.request.urlopen(_url() + "/api/tags", timeout=2) as r:
             return _tem_o_nome(modelo, {m["name"] for m in json.loads(r.read()).get("models", [])})
     except (urllib.error.URLError, OSError, ValueError):
@@ -93,9 +119,10 @@ def _baixar(url, destino):
 
 def _assinatura_valida(arquivo):
     """O instalador só roda se tiver assinatura digital válida da Ollama."""
-    ps = (f"$s = Get-AuthenticodeSignature -LiteralPath '{arquivo}'; "
+    caminho = str(arquivo).replace("'", "''")      # usuário do Windows com apóstrofo no nome
+    ps = (f"$s = Get-AuthenticodeSignature -LiteralPath '{caminho}'; "
           "if ($s.Status -eq 'Valid' -and $s.SignerCertificate.Subject -match 'Ollama') { 'ok' } else { $s.Status }")
-    r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=120)
+    r = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, errors="replace", timeout=120)
     return r.stdout.strip() == "ok"
 
 

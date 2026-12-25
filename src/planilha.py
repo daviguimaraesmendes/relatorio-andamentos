@@ -21,13 +21,13 @@ Uso:
     python planilha.py MODELO.xlsx DESTINO.xlsx [--sem-linha-vazia]
 """
 import datetime
-import os
 import re
 import sys
 import unicodedata
 from pathlib import Path
 
-from comum import carteira, eventos, salvar_eventos
+import comum
+from comum import carteira
 from escritores import xlsx_b
 
 ABA = "Processos"
@@ -154,7 +154,8 @@ def gerar(modelo, destino, sem_novidade=True, hoje=None):
     """Volta (processos atualizados, processos sem linha na planilha)."""
     import relatorio
     hoje = hoje or datetime.date.today()
-    lista = eventos()
+    trabalho = comum.EventosEmUso()
+    lista = trabalho.lista
     aprovados = [e for e in lista if e["status"] == "aprovado"]
     acompanhados = set(carteira())
     # só texto em uma coluna que nenhuma fórmula lê: nada de recálculo nem de mexer no cache (como na Fase 1)
@@ -183,7 +184,7 @@ def gerar(modelo, destino, sem_novidade=True, hoje=None):
         # Fase 1: gerar de novo "em cima" da planilha de hoje (a referência é a própria saída anterior)
         provisorio = destino.with_name(destino.name + ".novo")
         ed.salvar(provisorio)
-        os.replace(provisorio, destino)
+        comum.trocar_arquivo(provisorio, destino)
     else:
         ed.salvar(destino)
 
@@ -191,7 +192,7 @@ def gerar(modelo, destino, sem_novidade=True, hoje=None):
     for ev in aprovados:
         if ev["numero"] in linhas:
             ev.update(status="relatado", relatorio=str(destino), relatado_em=agora)
-    salvar_eventos(lista)
+    trabalho.gravar()
     return sorted(atualizados), fora
 
 

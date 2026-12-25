@@ -96,7 +96,7 @@ def registrar(app, TOKEN, cabecalho, token_ok):
              + "</form>",
              "<h2>Planilhas geradas</h2>", "<ul>"]
         for a in arquivos:
-            rel = html.escape(str(a.relative_to(comum.RELATORIOS_DIR)))
+            rel = html.escape(a.relative_to(comum.RELATORIOS_DIR).as_posix())      # no Windows sairia com barra invertida
             h.append(f"<li><a href='/relatorio?p={rel}'>{html.escape(a.name)}</a> "
                      f"<form style='display:inline' method='post' action='/mostrar'>{oculto}<input type='hidden' name='p' value='{rel}'>"
                      f"<button>Mostrar no {gerador}</button>"
@@ -112,7 +112,9 @@ def registrar(app, TOKEN, cabecalho, token_ok):
         if not _dentro(comum.RELATORIOS_DIR, caminho) or not caminho.is_file():
             abort(404)
         if WINDOWS:
-            subprocess.run(["explorer", f"/select,{caminho}"], check=False)
+            # texto único com as aspas só no caminho: em lista, com espaço no caminho (usuário "Maria Silva"), o Explorador
+            # não entende e abre a pasta Documentos
+            subprocess.run(f'explorer /select,"{caminho.resolve()}"', check=False)
         else:
             subprocess.run(["open", "-R", str(caminho)], check=False)
         return redirect("/planilha")

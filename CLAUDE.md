@@ -25,10 +25,10 @@ O dono é o advogado Davi; os usuários finais NÃO são técnicos. Tudo o que o
 - Antes de mexer: `git fetch && git status -sb`; outras sessões empurram na mesma branch (`claude/gallant-pasteur-etzpu5`).
   Trabalho vai para essa branch; **promover para `main` só quando o Davi validar** (ele pede "promover para main"). Tag/release
   dispara o instalador do Windows: só se ele pedir. Commits terminam com `Co-Authored-By: Claude ... <noreply@anthropic.com>`.
-- Versão em `VERSAO` (hoje 2.0.0-beta10); subir quando o código muda para o painel dos usuários reiniciar sozinho. Notas em `BETA-LEIAME.md`.
+- Versão em `VERSAO` (hoje 2.0.0-beta11); subir quando o código muda para o painel dos usuários reiniciar sozinho. Notas em `BETA-LEIAME.md`.
 - Testes: crie um venv de apoio fora do repositório (`python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -r requirements.txt`),
-  depois `/tmp/venv/bin/python -m unittest discover -s tests -p "test_*.py"` (~4 min). Só falham `test_autos` e `test_dashboard`
-  (Playwright não roda no ambiente do Claude). `tests/test_painel.py` compara o HTML com `tests/fixtures/painel_instantaneo.json`:
+  depois `/tmp/venv/bin/python -m unittest discover -s tests -p "test_*.py"` (~4 min). Falhas em `test_autos` e `test_dashboard`
+  indicam ambiente sem Playwright. O GitHub roda a suíte inteira também no Windows (job `testes`). `tests/test_painel.py` compara o HTML com `tests/fixtures/painel_instantaneo.json`:
   quando a tela muda de propósito, regrave com `PAINEL_GRAVAR=1 python -m unittest tests/test_painel.py`.
 - Testes nunca fazem login real nem tocam em `projetos/`. Testes de coleta usam navegador/coletor falsos.
 - Ambiente isolado para experimentar com dados reais: aponte `RELATORIO_DATA`, `RELATORIO_CARTEIRA`, `RELATORIO_CLIENTES` e

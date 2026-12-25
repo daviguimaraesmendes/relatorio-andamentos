@@ -2105,8 +2105,8 @@ class TestPlanilhaFase1(BaseLO):
                         evento(ficticio.numero_ficticio(99), "02/10/2026", "Foi proferida decisão")]   # sem linha
         self.salvos = []
         self.patches = [
-            mock.patch.object(planilha, "eventos", lambda: self.eventos),
-            mock.patch.object(planilha, "salvar_eventos", lambda lista: self.salvos.append(lista)),
+            mock.patch.object(planilha.comum, "eventos", lambda: self.eventos),
+            mock.patch.object(planilha.comum, "salvar_eventos", lambda lista: self.salvos.append(lista)),
             mock.patch.object(planilha, "carteira", lambda: {n: {} for n in self.numeros})]
         for p in self.patches:
             p.start()

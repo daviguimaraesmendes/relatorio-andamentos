@@ -317,6 +317,7 @@ def cabecalho(ativa, titulo=NOME_DO_PAINEL):
     """Devolve o HTML da página até abrir o <main>; cada tela escreve o conteúdo e o navegador fecha o resto."""
     import acesso
     pronto = all(acesso.situacao().values())
+    so_trabalhista = all(acesso.situacao_pdpj().values())     # quem só usa o PJe do trabalho não precisa do certificado
     projetos = comum.projetos()
     tem_relatorio = bool(comum.PROJETO)
     nome_atual = next((d.get("nome", s) for s, d in projetos if s == comum.PROJETO), "")
@@ -382,7 +383,7 @@ def cabecalho(ativa, titulo=NOME_DO_PAINEL):
                      f"<p><a href='/inicio'>Ir para o Início</a> <button type='button' class='pilula' id='fechar-ajuda' style='margin-left:12px'>Fechar</button></p></section>")
 
     titulo_da_aba = NOME_DO_PAINEL if titulo.strip() in ("", NOME_DO_PAINEL) else f"{titulo.strip()} · {NOME_DO_PAINEL}"
-    avisos = ("" if pronto or acesso_ativo or configurar_ativo else
+    avisos = ("" if pronto or so_trabalhista or acesso_ativo or configurar_ativo else
               "<div class='alerta aviso-topo'>Falta configurar o acesso (senha do certificado e "
               "código do autenticador). <a href='/configurar'>Configurar tudo</a></div>")
     return (f"<!doctype html><html lang='pt-BR'><meta charset='utf-8'>"
@@ -462,6 +463,13 @@ def criar_token_ok(TOKEN):
     return token_ok
 
 
+def pagina_de_erro(titulo, texto):
+    """Página simples de erro, em português, sem depender do estado do programa (que pode ser a causa do erro)."""
+    return (f"<!doctype html><html lang='pt-BR'><meta charset='utf-8'><title>{html.escape(titulo)}</title>{ESTILO}<body><main>"
+            f"<h1>{html.escape(titulo)}</h1><div class='caixa'><p>{html.escape(texto)}</p>"
+            "<p><a href='/'>Voltar ao painel</a></p></div></main></body></html>")
+
+
 def _dentro(base, caminho):
     try:
         Path(caminho).resolve().relative_to(base.resolve())
@@ -492,7 +500,9 @@ def aviso_de_painel_desatualizado():
         return ""
     return ("<div class='alerta aviso-topo forte'>Reinicie o painel: o programa "
             f"foi atualizado para a versão {html.escape(atual or '?')}, mas este painel ainda está rodando a versão "
-            f"{html.escape(VERSAO_CARREGADA or '?')}. Feche a janela do Terminal do painel e abra o <b>Abrir painel.command</b> de novo.</div>")
+            f"{html.escape(VERSAO_CARREGADA or '?')}. "
+            + ("Feche a janela preta do painel e abra de novo pelo atalho <b>Relatório de Andamentos</b> (ou <b>Abrir painel.bat</b>)."
+               if WINDOWS else "Feche a janela do Terminal do painel e abra o <b>Abrir painel.command</b> de novo.") + "</div>")
 
 
 def _tarefa_rodando():
