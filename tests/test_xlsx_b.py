@@ -727,6 +727,26 @@ def enriquecer(fichas, semente=7):
     return fichas
 
 
+def com_contingencia(fichas, semente=11):
+    """Lança campos de contingência em parte das fichas (à parte de `enriquecer`: com dado, as colunas deixam de ficar ocultas).
+    Os valores são independentes entre si, para que uma fórmula que some a coluna errada não passe despercebida."""
+    import random
+    for i, f in enumerate(fichas):
+        rng = random.Random(f"{semente}:{i}")
+        lancar = lambda campo, chance, valor: rng.random() < chance and fi.definir(f, campo, valor, "humano")   # noqa: E731
+        dinheiro = lambda: f"{rng.randint(1000, 90000)}.{rng.randint(0, 99):02d}"   # noqa: E731
+        lancar("probabilidade", 0.8, rng.choice(["Possível", "Provável", "Remota"]))
+        lancar("passivo_potencial", 0.8, dinheiro())
+        lancar("ativo_potencial", 0.3, dinheiro())
+        lancar("provisao", 0.5, dinheiro())
+        lancar("deposito_judicial", 0.7, rng.choice(["Sim", "Não"]))
+        lancar("depositos_recursais", 0.4, dinheiro())
+        if not f["ativo"]:
+            lancar("passivo_atualizado", 0.8, dinheiro())
+            lancar("pagamento_realizado", 0.6, dinheiro())
+    return fichas
+
+
 def _edate_menos_12(d):
     try:
         return d.replace(year=d.year - 1)
@@ -761,6 +781,9 @@ def esperado(fichas, data_ref, headcount, fator=1):
     realizado = sum((arb(f) if arb(f) is not None else exe(f) for f in lancado), Decimal(0))
     causa_lancado = sum((causa(f) for f in lancado), Decimal(0))
     total_causa = sum((causa(f) for f in fichas), Decimal(0))
+    soma = lambda campo, lista=fichas: sum((D(fi.obter(f, campo)) or Decimal(0) for f in lista), Decimal(0))   # noqa: E731
+    passivo_ativos = lambda prob: soma("passivo_potencial", [f for f in ativos if fi.obter(f, "probabilidade") == prob])  # noqa: E731
+    com_economia = [f for f in enc if D(fi.obter(f, "valor_causa")) is not None and D(fi.obter(f, "valor_estimado")) is not None]
     return {
         "Total de processos": len(fichas), "Processos ativos": len(ativos), "Processos encerrados": len(enc),
         "Litígios por 100 funcionários": len(fichas) / headcount * 100 if headcount else "",
@@ -779,6 +802,18 @@ def esperado(fichas, data_ref, headcount, fator=1):
         "Encerrados sem valor lançado (fora da economia)": len(enc) - len(lancado),
         "Valor da causa dos encerrados com valor lançado": causa_lancado,
         "Valor realizado dos encerrados": realizado, "Economia efetiva": causa_lancado - realizado,
+        "Passivo potencial total": soma("passivo_potencial"),
+        "Passivo potencial dos processos ativos": soma("passivo_potencial", ativos),
+        "Passivo potencial atualizado (encerrados)": soma("passivo_atualizado"),
+        "Provisão constituída total": soma("provisao"), "Ativo potencial total": soma("ativo_potencial"),
+        "Passivo potencial (ativos): perda remota": passivo_ativos("Remota"),
+        "Passivo potencial (ativos): perda possível": passivo_ativos("Possível"),
+        "Passivo potencial (ativos): perda provável": passivo_ativos("Provável"),
+        "Processos com depósito judicial": sum(1 for f in fichas if fi.obter(f, "deposito_judicial") == "Sim"),
+        "Total de depósitos judiciais": soma("depositos_recursais"),
+        "Pagamentos realizados": soma("pagamento_realizado"),
+        # a coluna é calculada na planilha (causa - estimado, só dos encerrados com os dois valores), não lida da ficha
+        "Valor economizado": soma("valor_causa", com_economia) - soma("valor_estimado", com_economia),
     }
 
 
@@ -899,6 +934,16 @@ class TestGravarModelo200(BaseLO):
     def erros(self, res):
         return [a for a in res["avisos"] if a["nivel"] == "erro"]
 
+    def conferir_indicadores(self, wb, previsto):
+        """Todo indicador da planilha tem conta independente (indicador novo sem conta aqui falha) e os valores batem."""
+        obtido = indicadores_da_planilha(wb)
+        self.assertEqual(set(obtido), set(previsto))
+        for rotulo, valor in previsto.items():
+            if valor == "":
+                self.assertIn(obtido[rotulo], (None, ""), rotulo)
+            else:
+                self.assertAlmostEqual(float(obtido[rotulo]), float(valor), 4, rotulo)
+
     def test_a_resultado_do_contrato(self):
         r = self.res
         self.assertEqual(self.erros(r), [])
@@ -990,14 +1035,8 @@ class TestGravarModelo200(BaseLO):
     @unittest.skipUnless(TEM_LO, "LibreOffice ausente")
     def test_f_indicadores_conferem_com_calculo_independente(self):
         wb = self.lo_valores(self.dest)
-        obtido = indicadores_da_planilha(wb)
         previsto = esperado(self.fichas, DATA_BASE, 350, 1.05)
-        self.assertEqual(set(obtido), set(previsto))
-        for rotulo, valor in previsto.items():
-            if valor == "":
-                self.assertIn(obtido[rotulo], (None, ""), rotulo)
-            else:
-                self.assertAlmostEqual(float(obtido[rotulo]), float(valor), 4, rotulo)
+        self.conferir_indicadores(wb, previsto)
         # os indicadores não são todos zero: a conferência está exercitando alguma coisa
         self.assertGreater(previsto["Economia efetiva"], 0)
         self.assertGreater(previsto["Encerrados com valor realizado lançado"], 5)
@@ -1019,6 +1058,30 @@ class TestGravarModelo200(BaseLO):
                 self.assertEqual(int(taxa), (tr - aj).days)
             else:
                 self.assertIn(taxa, (None, ""))
+
+    @unittest.skipUnless(TEM_LO, "LibreOffice ausente")
+    def test_f2_indicadores_de_contingencia_conferem_com_calculo_independente(self):
+        fichas = com_contingencia(enriquecer(ficticio.gerar_carteira(60, clientes=2, semente=3)))
+        dest = self.saida("contingencia.xlsx")
+        r = x.gravar(None, estado_de(fichas, parametros=self.parametros), dest)
+        self.assertEqual(self.erros(r), [])
+        wb = self.lo_valores(dest)
+        previsto = esperado(fichas, DATA_BASE, 350, 1.05)
+        self.conferir_indicadores(wb, previsto)
+        # todos com valor e diferentes entre si: a conferência não está comparando zero com zero nem deixa passar coluna trocada
+        rotulos = list(previsto)[list(previsto).index("Passivo potencial total"):]
+        self.assertEqual(len(rotulos), 12)
+        for rotulo in rotulos:
+            self.assertGreater(previsto[rotulo], 0, rotulo)
+        self.assertEqual(len({previsto[k] for k in rotulos}), 12)
+        # quadro que alimenta o gráfico de passivo por probabilidade
+        ws = wb["Indicadores"]
+        titulo = next(l for l in range(1, ws.max_row + 1)
+                      if ws.cell(l, 1).value == "Passivo potencial dos ativos por probabilidade")
+        quadro = {ws.cell(l, 1).value: ws.cell(l, 2).value for l in range(titulo + 1, titulo + 4)}
+        self.assertEqual(set(quadro), {"Possível", "Provável", "Remota"})
+        for prob, valor in quadro.items():
+            self.assertAlmostEqual(valor, float(previsto[f"Passivo potencial (ativos): perda {prob.lower()}"]), 4, prob)
 
     @unittest.skipUnless(TEM_LO, "LibreOffice ausente")
     def test_g_quadros_dos_graficos_e_historico(self):
