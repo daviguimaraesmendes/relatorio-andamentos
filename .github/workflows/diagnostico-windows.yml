@@ -26,18 +26,4 @@ jobs:
           Start-Process $e.FullName -ArgumentList "/VERYSILENT","/SUPPRESSMSGBOXES","/NORESTART","/DIR=$d" -Wait
           "PY_EMB=$d\python\python.exe" >> $env:GITHUB_ENV
       - name: Diagnóstico
-        env: {PYTHONIOENCODING: utf-8}
-        run: python diagnostico/diag_windows.py
-  suite:
-    runs-on: windows-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with: {python-version: "3.12"}
-      - run: |
-          python -m pip install -q -r requirements.txt
-          python -m playwright install chromium
-      - name: Suíte inteira
-        shell: bash
-        run: python -m unittest discover -s tests -p "test_*.py" 2>&1 | tail -c 90000
+        run: python -X utf8 diagnostico/diag_windows.py
