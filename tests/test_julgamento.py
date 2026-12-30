@@ -135,6 +135,13 @@ class TestResultadoEProbabilidade(CasoBase):
         self.assertEqual(valor(s, "valor_estimado"), CAUSA)
         self.assertNotIn("valor_economizado", s)  # processo ativo
 
+    def test_recuperacao_judicial_nao_vira_risco_do_cliente(self):
+        f = nova(polo="ativo", classe="Recuperação judicial")
+        sugestoes, avisos = julgamento.sugerir_com_avisos(f, [])
+        self.assertNotIn("valor_estimado", sugestoes)
+        self.assertNotIn("probabilidade", sugestoes)
+        self.assertIn("concurso_de_credores", [a["codigo"] for a in avisos])
+
     def test_encerrado_sem_decisao_nao_inventa_probabilidade(self):
         s, avisos = julgamento.sugerir_com_avisos(encerrada(nova()), [])
         self.assertNotIn("probabilidade", s)

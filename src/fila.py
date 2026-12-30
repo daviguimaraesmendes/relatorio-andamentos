@@ -353,7 +353,9 @@ class Fila:
                         "atualizado_em": agora, "coletado_em": None, "duracao_s": None}
                 d["proxima_ordem"] += 1
                 d["itens"][numero] = item
-                if tribunal.upper() in self.tribunais_so_djen:
+                if not cart.CNJ.search(numero):
+                    item.update(estado="manual", motivo="Processo administrativo: não há tribunal onde coletar; acompanhe à mão.")
+                elif tribunal.upper() in self.tribunais_so_djen:
                     item.update(estado="manual", so_djen=True,
                                 motivo="Coleta indisponível neste tribunal: só publicações (DJEN).")
                 saida["enfileirados"].append(numero)
@@ -992,6 +994,8 @@ class ColetorReal:
             erro = classificar_erro(e)
             if erro["codigo"] == "sessao_expirada":
                 self.fechar()
+            if isinstance(e, coletor.LoginFalhou):
+                erro["fatal"] = True         # o próximo processo repetiria o login: a fila pausa e espera uma pessoa
         finally:
             comum.save_json(comum.ESTADO_FILE, estado)
             trabalho.gravar()

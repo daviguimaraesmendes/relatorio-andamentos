@@ -190,6 +190,14 @@ def _avisar(texto):
     print(texto + " Usando a consulta pública.", flush=True)
 
 
+def _parar_se_pedido(rotulo, motivo):
+    """Com `coleta.parar_na_falha_do_pdpj: true` no config.json, a primeira entrada que falha pausa a coleta inteira, em vez
+    de seguir pela consulta pública e tentar os outros tribunais: a pessoa confere antes de qualquer novo envio de senha."""
+    if (comum.config().get("coleta") or {}).get("parar_na_falha_do_pdpj") is True:
+        import coletor
+        raise coletor.LoginFalhou(f"O login do PDPJ no {rotulo} não concluiu ({motivo}). A coleta parou, sem nova tentativa.")
+
+
 def _chave(trt, grau):
     """O TST é um sistema só para todos os TRTs: um login por rodada, qualquer que seja o TRT do processo."""
     return (0, 3) if int(grau) == 3 else (trt, int(grau))
@@ -231,8 +239,10 @@ def sessao_da_rodada(context, numero, abrir_pagina=None, entrar=None, grau=1):
         _SESSOES[chave] = (context, SessaoPje(page, trt, grau=grau))
         print(f"PJe do {rotulo}: login do PDPJ feito; os autos serão lidos pelo PJe do advogado.", flush=True)
     except pdpj.PdpjErro as e:
+        _parar_se_pedido(rotulo, e.etapa)
         _avisar(f"PJe próprio do {rotulo} indisponível ({e.etapa}): {e.mensagem}")
     except Exception as e:  # noqa: BLE001 - qualquer imprevisto: sem nova tentativa, a coleta segue pela consulta pública
+        _parar_se_pedido(rotulo, type(e).__name__)
         _avisar(f"PJe próprio do {rotulo} indisponível ({type(e).__name__}).")
     return _SESSOES[chave][1]
 

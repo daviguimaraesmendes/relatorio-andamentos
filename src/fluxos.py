@@ -333,6 +333,8 @@ def fichas_do_relatorio(rel, nome_arquivo=None):
         if not numero:
             continue
         f = ficha.nova_ficha(numero)
+        if p.get("tribunal"):                # processo administrativo: o órgão (ANTT, SEFAZ...) ocupa o lugar do tribunal
+            f["tribunal"] = f["tribunal"] or p["tribunal"]
         for campo, c in (p.get("campos") or {}).items():
             valor = c.get("valor") if isinstance(c, dict) else c
             if valor in (None, ""):
@@ -1183,6 +1185,8 @@ def _coletar(slug, fichas_alvo, *, profundidade, modo, coletor, fila, fila_opcoe
     fila = _fila(slug, fila, fila_opcoes)
     por_desde = {}
     for f in fichas_alvo:
+        if not ficha.coletavel(f):       # processo administrativo: nenhum tribunal o conhece; uma pessoa acompanha
+            continue
         desde = None if historico_todo else desde_do_processo(f, data_base_do_arquivo)
         # o grau de tramitação da ficha é o sinal para ler o 2º grau/TST; vale só para o processo principal
         # (o recurso vinculado tem outro número e outro rito)
@@ -1543,8 +1547,15 @@ def atualizar(projeto, arquivos=None, *, profundidade=None, modo=None, entregas=
 
 # ================================================================ 5. entregar
 
-def _view(f, entrega):
+def _nao_consultados(slug):
+    """Números que a coleta não conseguiu ler (captcha, segredo, erro). Quem veio só pelo DJEN foi consultado."""
+    return {i["numero"] for i in _conferir_manualmente(slug) if not i.get("so_djen")}
+
+
+def _view(f, entrega, nao_consultados=frozenset()):
     """Cópia rasa da ficha em que `ultimo_texto_gravado` é o registro DESTA entrega (ver cabeçalho, decisão 2)."""
+    if f["numero"] in nao_consultados:
+        f = dict(f, sem_consulta=True)
     u = f.get("ultimo_texto_gravado")
     if not u:
         return f
@@ -1750,6 +1761,7 @@ def entregar(projeto=None, entregas=None, *, data_base=None, moldes=None, tipo="
                 e["campos_nao_migrados"] = nao_migrados
             return e
 
+        nao_consultados = _nao_consultados(slug)
         escritos = {"docx_a": False, "xlsx_b": False}          # ficha -> gravada nos arquivos pedidos
         gravou_numero = {"docx_a": set(), "xlsx_b": set()}
         # 1. texto (um por cliente)
@@ -1763,7 +1775,7 @@ def entregar(projeto=None, entregas=None, *, data_base=None, moldes=None, tipo="
                     molde = usados["docx_a"].get(cliente)
                     evs = _eventos_para("docx_a", do_cliente, aprovados, relatados, molde is not None)
                     destino = rodada / f"Relatório - {ent.nome_de_arquivo(cliente or nome_relatorio)}.docx"
-                    res = escritor.gravar(molde, estado(cliente or nome_relatorio, [_view(f, "docx_a") for f in do_cliente], evs), destino)
+                    res = escritor.gravar(molde, estado(cliente or nome_relatorio, [_view(f, "docx_a", nao_consultados) for f in do_cliente], evs), destino)
                     saida["resultados"][f"docx_a: {cliente or nome_relatorio}"] = res
                     destino_ok = res.get("destino") and Path(res["destino"]).is_file() and res.get("gravado", True)
                     avisos.extend(res.get("avisos", []))
@@ -1793,7 +1805,7 @@ def entregar(projeto=None, entregas=None, *, data_base=None, moldes=None, tipo="
                 opcoes = {}
                 if (recalcular if recalcular is not None else bool(shutil.which("soffice"))):
                     opcoes["recalcular_com_soffice"] = True
-                res = escritor.gravar(molde, estado(nome_relatorio, [_view(f, "xlsx_b") for f in todas], evs), destino, **opcoes)
+                res = escritor.gravar(molde, estado(nome_relatorio, [_view(f, "xlsx_b", nao_consultados) for f in todas], evs), destino, **opcoes)
                 saida["resultados"]["xlsx_b"] = res
                 avisos.extend(res.get("avisos", []))
                 avisos.extend(_avisos_de_ignorados(res, "xlsx_b"))

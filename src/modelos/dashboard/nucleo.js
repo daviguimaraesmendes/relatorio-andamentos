@@ -202,7 +202,7 @@ const DASH = (function () {
     cliente: ["cliente"], responsavel: ["responsavel"], polo: ["polo do cliente", "polo"], parteContraria: ["parte contraria"],
     observacoes: ["observacoes", "observacao"], andamentos: ["andamentos"],
     vinculados: ["processos vinculados", "vinculados", "outros numeros"],
-    _ignorada: ["outra(s) parte(s)", "outras partes", "contato", "apelido do processo", "apelido", "classe", "assunto", "data de citacao", "percentual de exito"]
+    _ignorada: ["outra(s) parte(s)", "outras partes", "contato", "apelido do processo", "apelido", "classe", "assunto", "data de citacao", "percentual de exito", "resumo do processo"]
   };
   function montarIndice(cabecalho) {
     const idx = {}, usada = new Set();
@@ -267,7 +267,9 @@ const DASH = (function () {
         } else if (/data (de )?referencia|data-base|data base/.test(r)) {
           const d = paraISO(direita[0]) || paraISO(abaixo[0]); if (d) out.dataRef = d;
         } else if (/headcount|numero de empregados|n de empregados|colaboradores|empregados/.test(r)) {
-          const n = parseDinheiro(direita[0] != null ? direita[0] : abaixo[0]); if (n != null && n > 0) out.headcount = n;
+          // só número sozinho: com o valor vazio, a explicação ao lado ("... por 100 funcionários") não é o headcount
+          const v = [direita[0], abaixo[0]].find((c) => c != null && /^\s*[\d.,]+\s*$/.test(String(c)));
+          const n = v != null ? parseDinheiro(v) : null; if (n != null && n > 0) out.headcount = n;
         }
       }
     }
@@ -300,6 +302,7 @@ const DASH = (function () {
   function linhaEhDeProcesso(numero, lin) {
     const s = String(numero).trim();
     if ((lin || []).some((c) => { const n = norm(c); return n.includes("nao alterar") || n.startsWith("total") || n.startsWith("subtotal"); })) return false;
+    if (/\d/.test(s) && (lin || []).some((c) => norm(c) === "administrativo")) return true; // auto de infração pode ter número curto
     if (/^\d+([.,]\d+)?$/.test(s) && s.replace(/\D/g, "").length < 7) return false; // contador de rodapé
     return /\d/.test(s);
   }
@@ -366,6 +369,9 @@ const DASH = (function () {
     const poloN = norm(get("polo"));
     rec.polo = /ativ|autor|reclamante/.test(poloN) ? "ativo" : /passiv|reu|reclamad/.test(poloN) ? "passivo" : null;
     if (!rec.polo && GRUPO.length && empresaDoGrupo(rec.autores) && !empresaDoGrupo(rec.reus)) rec.polo = "ativo";
+    // na recuperação judicial o cliente é credor habilitado (ou a própria recuperanda): o valor da causa é o passivo
+    // inteiro da devedora e não pode entrar na exposição dele
+    if (!rec.polo && /^recuperacao judicial/.test(norm(get("materia")))) rec.polo = "ativo";
     // natureza: coluna tipo; senão aba administrativa; senão o padrão CNJ (só judicial tem número CNJ)
     const tn = norm(get("tipo"));
     rec.natureza = tn.startsWith("admin") ? "Administrativo" : tn.startsWith("judic") ? "Judicial" : norm(abaNome).includes("administr") ? "Administrativo" : rec.cnj ? "Judicial" : "Administrativo";

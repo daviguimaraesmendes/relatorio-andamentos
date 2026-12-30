@@ -54,6 +54,8 @@ SENHA_SELETORES = "input[type='password']"
 # Só marcas específicas de erro: `.alert` e `.error` genéricos casam com avisos informativos e derrubariam um login bom.
 ERRO_SELETORES = "[role='alert'], .alert-error, .alert-danger, #input-error, .kc-feedback-text, .pf-m-danger, .mat-error"
 MARCAS_BLOQUEIO_DO_SITE = re.compile(r"403 ERROR|Request blocked|Access Denied", re.I)
+# O sistema do tribunal caiu (visto em 30/12/2026 no TRT7: "default backend - 404" em todos os endereços do PJe)
+MARCAS_SITE_FORA = re.compile(r"default backend\s*-\s*404|50[234]\s+(Bad Gateway|Service (Temporarily )?Unavailable|Gateway Time-?out)", re.I)
 ESPERA_MAX_S = 75
 
 
@@ -351,6 +353,8 @@ def entrar(nav, trt=7, consulta=True, relogio=time.time, dormir=time.sleep, grau
         falhar("abrir", f"Não consegui abrir a página do TRT ({type(e).__name__}).")
     if MARCAS_BLOQUEIO_DO_SITE.search(nav.texto()):
         falhar("site", "O site do TRT bloqueou o acesso desta máquina (erro 403). Tente de outra rede ou mais tarde.")
+    if MARCAS_SITE_FORA.search(nav.texto()):
+        falhar("fora_do_ar", "O PJe deste tribunal está fora do ar agora. Nenhum dado foi digitado; tente mais tarde.")
     if not _logado(nav):
         try:
             _fazer_login(nav, cpf, senha, segredo, enviou, falhar, relogio, dormir, enviar, digitados)
@@ -375,6 +379,10 @@ def _fazer_login(nav, cpf, senha, segredo, enviou, falhar, relogio, dormir, envi
     while not _logado(nav):
         if relogio() - inicio > ESPERA_MAX_S:
             falhar("tempo", "O login não concluiu a tempo (a tela esperada não apareceu).")
+        if "/cadastro" in nav.url().split("?")[0].lower():
+            # O PJe reconheceu a conta, mas ela não existe neste tribunal: preencher o cadastro é ato da pessoa.
+            falhar("sem_cadastro", "Este tribunal pediu o cadastro de usuário: a sua conta ainda não existe no PJe dele. "
+                                   "Entre uma vez pelo navegador, faça o cadastro e tente de novo.")
         erro = nav.erro_visivel()
         if erro_de_antes is None:
             erro_de_antes = erro

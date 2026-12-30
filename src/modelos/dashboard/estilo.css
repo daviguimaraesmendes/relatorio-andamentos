@@ -143,6 +143,7 @@ tbody tr:hover{background:var(--papel)}
 .q-item ul{margin:8px 0 0 18px;font-size:12px;max-height:200px;overflow:auto}
 .q-item li{font-variant-numeric:tabular-nums}
 
+footer.rodape .assinatura{margin:0 0 10px;font-size:15px;font-weight:600;color:var(--tinta)}
 footer.rodape{margin-top:48px;padding-top:18px;border-top:1px solid var(--linha);font-size:12px;color:var(--tinta-2);line-height:1.7}
 
 @media (max-width:900px){.grade{grid-template-columns:minmax(0,1fr)}.painel.largo{grid-column:auto}}

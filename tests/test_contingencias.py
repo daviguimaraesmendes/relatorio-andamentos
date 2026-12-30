@@ -513,7 +513,7 @@ class TestPlanilhaEPainel(unittest.TestCase):
         self.assertEqual(linha["Percentual de Provisão"], 0.5)
         self.assertEqual(linha["Depósito Judicial Realizado?"], "Não")
         self.assertEqual(linha["CNPJ da Empresa Processada"], cf.cnpj_ficticio(1))
-        self.assertEqual(ws.tables["tblProcessos"].ref, "A1:AU13")
+        self.assertEqual(ws.tables["tblProcessos"].ref, "A1:AW13")
 
     def test_sem_dado_de_contingencia_as_colunas_continuam_ocultas(self):
         import openpyxl
@@ -631,7 +631,7 @@ class TestPlanilhaEPainel(unittest.TestCase):
         wb = openpyxl.load_workbook(self.x.MODELO_PADRAO)
         self.assertIn("Faltas da migração", wb.sheetnames)
         cab = [c.value for c in wb["Processos"][1]]
-        self.assertEqual(len(cab), 47)
+        self.assertEqual(len(cab), 49)
         self.assertEqual(cab[:37], [self.x.CAMPOS_B[c] for c in self.x.COLUNAS_PADRAO + self.x.COLUNAS_EXTRAS][:37])
 
 
@@ -789,7 +789,7 @@ class TestTelas(unittest.TestCase):
         cab = [c.value for c in proc[1]]
         from escritores import xlsx_b
         self.assertEqual(cab[37:46], [xlsx_b.CAMPOS_B[c] for c in xlsx_b.CONTINGENCIA])      # contingência no fim, colunas 38 em diante
-        self.assertEqual(len(cab), 47)
+        self.assertEqual(len(cab), 49)
         self.assertEqual(proc.max_row, 13)
         html_ = paineis[0].read_text(encoding="utf-8")
         self.assertIn("Contingência e provisão", html_)

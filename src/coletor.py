@@ -183,6 +183,13 @@ def esquecer_login(context):
     _LOGADOS.discard(id(context))
 
 
+def tentativas_de_login():
+    """Quantas vezes o login automático do jus.br é tentado por rodada: 2, ou 1 com `coleta.tentativas_login_jusbr: 1` no
+    config.json (quem quer o mesmo cuidado do PDPJ). Nunca mais que 2."""
+    valor = (config().get("coleta") or {}).get("tentativas_login_jusbr", 2)
+    return 1 if valor == 1 else 2
+
+
 def logar(context):
     """Login no jus.br. Automático com os segredos do painel (Acesso); se não concluir, a janela aparece
     (em tela cheia) e a pessoa termina o login, com faixa vermelha no painel e aviso repetido a cada 60 s.
@@ -192,13 +199,14 @@ def logar(context):
     atencao.limpar("login")
     acesso.ULTIMO.clear()
     page = janela.nova_pagina(context)
-    for tentativa in (1, 2):
+    tentativas = tentativas_de_login()
+    for tentativa in range(1, tentativas + 1):
         try:
             page.goto("https://www.jus.br", timeout=45000, wait_until="load")
             page.wait_for_timeout(2000)
             if LOGIN_MARKER in _texto(page) or acesso.login_automatico(page):
                 break
-            print(f"Login automático não concluiu (tentativa {tentativa} de 2): "
+            print(f"Login automático não concluiu (tentativa {tentativa} de {tentativas}): "
                   f"{acesso.ULTIMO.get('mensagem') or 'motivo desconhecido'}", flush=True)
             _diagnostico_do_login(page, tentativa)
         except Exception as e:

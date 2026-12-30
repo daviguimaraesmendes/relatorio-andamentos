@@ -32,7 +32,6 @@ from escritores import xlsx_b
 
 ABA = "Processos"
 COL_NUMERO, COL_ANDAMENTOS = "A", "P"      # planilhas da Fase 1 sem cabeçalho reconhecível
-CNJ = re.compile(r"\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}")
 FECHO = re.compile(r"\s*Até\s+\d{2}/\d{2}/\d{4},?\s+sem\s+(atualizações|atualização|andamentos?)\.?\s*$", re.I)
 _DATA = re.compile(r"\d{2}/\d{2}/\d{4}")
 
@@ -92,10 +91,11 @@ def ja_consta(texto, frase, limiar=0.75):
     return False
 
 
-def montar_texto(atual, evs, data_fecho, *, deduplicar=True, fecho_apos_novidade=False, limiar=0.75):
+def montar_texto(atual, evs, data_fecho, *, deduplicar=True, fecho_apos_novidade=False, limiar=0.75, sem_consulta=False):
     """Novo texto da coluna Andamentos: o que já estava (menos o fecho antigo) + os andamentos aprovados;
     sem andamento no ciclo, o fecho 'Até DD/MM/AAAA sem atualizações.' renovado com `data_fecho`
-    (texto DD/MM/AAAA). Só acrescenta: nunca reescreve o que a pessoa escreveu.
+    (texto DD/MM/AAAA). Só acrescenta: nunca reescreve o que a pessoa escreveu. Com `sem_consulta` (ninguém olhou o
+    processo neste ciclo) o fecho não entra nem é renovado: o que já estava fica como estava.
 
     Volta {"texto", "gravados" (frases acrescentadas), "ignorados" [(evento, frase)] (já constavam; só com
     `deduplicar`), "fecho_antigo" (texto do fecho retirado ou None), "teve_novidade" (há evento aprovado,
@@ -114,6 +114,9 @@ def montar_texto(atual, evs, data_fecho, *, deduplicar=True, fecho_apos_novidade
         else:
             novas.append(frase)
     com_fecho = (not evs) or (fecho_apos_novidade and bool(novas))
+    if sem_consulta and not evs:
+        return {"texto": atual, "gravados": [], "ignorados": [], "fecho_antigo": fecho.group(0).strip() if fecho else None,
+                "teve_novidade": False}
     texto = " ".join(x for x in (corpo, " ".join(novas)) if x)
     if com_fecho:
         texto = f"{texto} Até {data_fecho} sem {expressao}.".strip()
@@ -138,9 +141,8 @@ def _abrir(caminho, **kw):
 def _linhas(ed, col_numero):
     linhas = {}
     for n in ed.folha.numeros():
-        achado = CNJ.search(str(ed.valor(n, col_numero) or ""))
-        if achado:
-            linhas[achado.group(0)] = n
+        for numero in xlsx_b._numeros_da_celula(ed.valor(n, col_numero))[:1]:
+            linhas[numero] = n
     return linhas
 
 

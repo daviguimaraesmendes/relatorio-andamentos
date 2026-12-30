@@ -78,6 +78,7 @@ from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 
+import carteira
 import comum
 
 NS = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main",
@@ -1570,11 +1571,14 @@ _COLUNAS = [
     # (depois da contingência, para não deslocar as colunas 38 a 46); sai sozinho assim que alguma ficha tem valor
     ("grau_tramitacao", "Grau de Tramitação", "mecanico", True,
      ("Grau de tramitação", "Instância", "Instância atual", "Grau de jurisdição")),
+    # processo administrativo e resumo do caso (planilhas de sistemas de escritório): também extras no FIM
+    ("tipo_processo", "Tipo de Processo", "objetivo", True, ("Judicial ou administrativo",)),
+    ("resumo", "Resumo do Processo", "objetivo", True, ("Resumo",)),
 ]
 CONTINGENCIA = ("passivo_potencial", "passivo_atualizado", "ativo_potencial", "percentual_provisao", "provisao",
                 "deposito_judicial", "cnpj_processado", "pagamento_realizado", "justificativa_probabilidade")
 # extras que o escritor ativa sozinho quando alguma ficha tem valor (os dados lançados não podem sumir da planilha)
-ATIVADOS_POR_DADO = (*CONTINGENCIA, "grau_tramitacao")
+ATIVADOS_POR_DADO = (*CONTINGENCIA, "grau_tramitacao", "tipo_processo", "resumo")
 CAMPOS_B = {c[0]: c[1] for c in _COLUNAS}                       # campo da ficha -> cabeçalho do modelo B
 PAPEIS = {c[0]: c[2] for c in _COLUNAS}
 COLUNAS_PADRAO = tuple(c[0] for c in _COLUNAS if not c[3])      # as 29 colunas do modelo B, em ordem
@@ -1636,13 +1640,17 @@ def _ficha():
 
 
 def _numeros_da_celula(valor):
-    """Números CNJ (formatados ou só dígitos) escritos numa célula de número de processo."""
+    """Números CNJ (formatados ou só dígitos) escritos numa célula de número de processo; sem nenhum, o número
+    administrativo que a célula traz (é por ele que a linha de um auto de infração é reencontrada no ciclo seguinte)."""
     if valor is None:
         return []
     texto = str(valor)
     achados = _CNJ.findall(texto)
     for m in _VINTE.finditer(texto):
         achados.append(f"{m.group(1)}-{m.group(2)}.{m.group(3)}.{m.group(4)}.{m.group(5)}.{m.group(6)}")
+    if not achados:
+        administrativo = carteira.numero_administrativo(texto)
+        return [administrativo] if administrativo else []
     return list(dict.fromkeys(achados))
 
 
@@ -2166,7 +2174,8 @@ class _Gravacao:
             base = ((f.get("linha_de_base") or {}).get("andamentos_texto") or "").strip()
             partida = atual if atual.strip() else base
             m = planilha.montar_texto(partida, plano.eventos, self.data_br, deduplicar=True,
-                                      fecho_apos_novidade=self.fecho_apos_novidade, limiar=self.limiar)
+                                      fecho_apos_novidade=self.fecho_apos_novidade, limiar=self.limiar,
+                                      sem_consulta=_ficha().sem_consulta(f))
             novo = m["texto"]
             ult = ((f.get("ultimo_texto_gravado") or {}).get("texto") or "")
             if ult and atual.strip() and planilha.chave_texto(ult) != planilha.chave_texto(atual):
@@ -2250,7 +2259,8 @@ class _Gravacao:
         if col_a is not None:
             base = ((f.get("linha_de_base") or {}).get("andamentos_texto") or "").strip()
             m = planilha.montar_texto(base, plano.eventos, self.data_br, deduplicar=True,
-                                      fecho_apos_novidade=self.fecho_apos_novidade, limiar=self.limiar)
+                                      fecho_apos_novidade=self.fecho_apos_novidade, limiar=self.limiar,
+                                      sem_consulta=_ficha().sem_consulta(f))
             texto = m["texto"]
             if len(texto) > LIMITE_CELULA:
                 self.acc["ignorados"].append({"numero": f["numero"], "motivo": "texto_acima_do_limite"})

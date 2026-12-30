@@ -113,14 +113,14 @@ class EscritaNaPlanilha(unittest.TestCase):
         self.assertEqual(xlsx_b.CAMPOS_B["grau_tramitacao"], "Grau de Tramitação")
         self.assertEqual(xlsx_b.PAPEIS["grau_tramitacao"], "mecanico")
         self.assertIn("grau_tramitacao", xlsx_b.COLUNAS_EXTRAS)
-        self.assertEqual(xlsx_b.COLUNAS_B_ORDEM[-1], "grau_tramitacao")
+        self.assertEqual(xlsx_b.COLUNAS_B_ORDEM[46], "grau_tramitacao")          # posição fixa: extras novos entram depois
 
     def test_com_valor_a_coluna_aparece_e_e_gravada(self):
         fichas = ficticio.gerar_carteira(3)
         ficha.definir(fichas[0], "grau_tramitacao", "2º grau", "coletado")
         ws, cab = self.gravar(fichas)
         col = cab.index("Grau de Tramitação") + 1
-        self.assertEqual(len(cab), 47)
+        self.assertEqual(len(cab), 49)
         self.assertNotIn(xlsx_b.col_letra(col), {c for c, d in ws.column_dimensions.items() if d.hidden})
         valores = {ws.cell(r, 1).value: ws.cell(r, col).value for r in range(2, ws.max_row + 1)}
         self.assertEqual(valores[fichas[0]["numero"]], "2º grau")

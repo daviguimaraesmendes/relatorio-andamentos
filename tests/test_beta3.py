@@ -255,6 +255,16 @@ class TestLogin(unittest.TestCase):
         self.assertIsNone(atencao.atual(), "concluído: a faixa vermelha sai")
         janela.mostrar.assert_called()           # a janela apareceu para a pessoa
 
+    def test_uma_tentativa_so_quando_a_configuracao_pede(self):
+        for valor, vezes in ((1, 1), (2, 2), (9, 2), (None, 2)):
+            page, chamadas = PaginaDeLogin(entra_apos=3), []
+            with mock.patch.object(janela, "nova_pagina", return_value=page), self._diagnostico_falso(), \
+                    mock.patch.object(coletor, "config", return_value={"coleta": {"tentativas_login_jusbr": valor}}), \
+                    mock.patch.object(acesso, "login_automatico", side_effect=lambda _p: bool(chamadas.append(1))), \
+                    mock.patch.object(acesso, "pje_office_aberto", return_value=True):
+                coletor.logar(mock.Mock())
+            self.assertEqual(len(chamadas), vezes, valor)
+
     def test_login_nao_concluido_levanta_e_deixa_a_faixa_com_a_orientacao(self):
         page = PaginaDeLogin(entra_apos=None)
 
@@ -328,6 +338,15 @@ class TestLogin(unittest.TestCase):
         real = fila.ColetorReal()
         with mock.patch.object(fila.ColetorReal, "abrir", side_effect=coletor.LoginFalhou("Login no jus.br não concluído a tempo. x")):
             r = real.coletar({"numero": TRT7, "cliente": "x"}, "rapido", None)
+        self.assertEqual((r["erro"]["codigo"], r["erro"]["fatal"]), ("sessao_expirada", True))
+
+    def test_login_que_falha_no_meio_da_coleta_pausa_a_fila(self):
+        """O login só acontece quando um processo precisa dele; se falha ali, o próximo não pode repetir a tentativa."""
+        real = fila.ColetorReal()
+        real._contexto = object()
+        with mock.patch.object(coletor, "coletar_processo", side_effect=coletor.LoginFalhou("Login no jus.br não concluído a tempo.")), \
+                mock.patch.object(real, "fechar"):
+            r = real.coletar({"numero": ficticio.numero_ficticio(9), "cliente": "x"}, "rapido", None)
         self.assertEqual((r["erro"]["codigo"], r["erro"]["fatal"]), ("sessao_expirada", True))
 
     def test_os_dois_caminhos_usam_o_mesmo_login(self):

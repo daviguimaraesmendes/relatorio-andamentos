@@ -136,7 +136,9 @@ def _normalizar_numero_texto(texto):
 def _normalizar_numeros(f, avisos):
     bruto = str(f.get("numero") or "")
     mascarado, grupos = _normalizar_numero_texto(bruto)
-    if mascarado is None:
+    if mascarado is None and fch.eh_administrativo(f) and cart.numero_administrativo(bruto):
+        pass                 # processo administrativo: a numeração é do órgão, não há padrão a conferir
+    elif mascarado is None:
         avisos.append(_aviso("erro", "numero_invalido", bruto or "(sem número)",
                              f"O número {bruto!r} não tem o formato de processo (CNJ). Não foi alterado.",
                              numeros=[bruto] if bruto else None))

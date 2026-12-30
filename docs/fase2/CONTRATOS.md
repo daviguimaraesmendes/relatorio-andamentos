@@ -134,6 +134,10 @@ Estados por processo: `pendente → coletando → coletado | erro | manual`. Bet
 }
 ```
 
+`assinatura` (texto, opcional): nome e OAB do escritório; fecha o `.docx` e vai ao rodapé do painel. Vazia, nada muda.
+
+**Processo administrativo.** Ficha com `campos.tipo_processo` = "Administrativo": `numero` é livre (`carteira.numero_administrativo`), `tribunal` traz a sigla do órgão, a validação não exige CNJ e a coleta não a enfileira (`ficha.coletavel`). Os leitores só aceitam número fora do CNJ quando a própria linha (coluna de tipo) ou o nome da aba diz que é administrativo.
+
 `ia.consentimento_externo` é **por relatório** e, quando houver mais de um cliente, por cliente (`ia.por_cliente`: `{nome: bool}`). Sem `true` explícito, nada sai do computador.
 
 ## 8. Provedor de IA (`src/ia.py`)

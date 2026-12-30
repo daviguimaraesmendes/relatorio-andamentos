@@ -193,6 +193,8 @@ def _linha_marcador(numero, linha):
     """Total, subtotal, "não alterar" ou contador de rodapé (mesma regra do navegador): não é processo."""
     if any(isinstance(c, str) and (_norm(c).startswith(("total", "subtotal")) or "nao alterar" in _norm(c)) for c in linha):
         return True
+    if any(_norm(c) == "administrativo" for c in linha if isinstance(c, str)):
+        return False                     # auto de infração pode ter número curto ("4821"): a linha diz que é processo
     s = str(numero if numero is not None else "").strip()
     return bool(re.fullmatch(r"\d+([.,]\d+)?", s)) and len(re.sub(r"\D", "", s)) < 7
 
@@ -263,7 +265,7 @@ def _data_iso(valor):
         return None
 
 
-def montar_html(modo, template, config, titulo):
+def montar_html(modo, template, config, titulo, assinatura=""):
     """HTML completo (sem gravar). `config` é o que a página lê em <script id="cfg">."""
     info = TEMPLATES[template]
     bibs = []
@@ -274,6 +276,7 @@ def montar_html(modo, template, config, titulo):
         bibs.append(f'<script data-biblioteca="{_escapar(versao)}">\n{codigo}\n</script>')
     valores = {
         "MODO": modo, "TEMPLATE": template, "TITULO": _escapar(titulo), "SOBRETITULO": _escapar(info["sobretitulo"]),
+        "ASSINATURA": f'<p class="assinatura">{_escapar(assinatura)}</p>' if assinatura else "",
         "ETIQUETA_INICIAL": "Solte a planilha de acompanhamento abaixo para gerar os indicadores." if modo == "modelo" else "",
         "CARREGADOR_OCULTO": "hidden" if modo == "embutido" else "", "TROCAR_OCULTO": "hidden" if modo == "embutido" else "",
         "CSS": _ler_modelo("estilo.css"), "CORPO": '<div id="conteudo"></div>', "CONFIG": _json_para_script(config),
@@ -338,7 +341,7 @@ def gravar(xlsx, destino, perfil, **opcoes):
         "historico": _ler_retratos(opcoes.get("historico"), opcoes.get("pasta_historico"), avisos),
         "dados": dados, "fonte": Path(xlsx).name if (dados and xlsx) else "",
     }
-    html = montar_html(modo, template, config, titulo)
+    html = montar_html(modo, template, config, titulo, str(perfil.get("assinatura") or "").strip())
     destino.parent.mkdir(parents=True, exist_ok=True)
     tmp = destino.with_name(destino.name + ".tmp")
     tmp.write_text(html, encoding="utf-8")

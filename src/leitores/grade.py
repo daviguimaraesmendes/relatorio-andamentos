@@ -37,10 +37,12 @@ from decimal import Decimal, InvalidOperation
 from difflib import SequenceMatcher
 from pathlib import Path
 
+import carteira as cart
 import comum
 import ficha
+import taxonomia
 
-from . import base
+from . import base, exportacao
 
 LIMIAR_AUTO = 0.7        # a partir daqui o mapeamento é aplicado sem confirmação
 LIMIAR_MIN = 0.5         # abaixo disso nem é proposto
@@ -97,6 +99,7 @@ SINONIMOS = {
     "area": ("area do direito", "area", "area juridica", "ramo do direito", "ramo", "area do processo"),
     "materia_principal": ("materia principal", "materia", "tese", "tese principal", "materia do processo",
                           "causa de pedir"),
+    "resumo": ("resumo do processo",),
     "objeto": ("objeto", "objeto da acao", "pedido", "pedidos", "pedido principal", "resumo do objeto",
                "breve resumo do caso", "resumo do caso", "sintese do caso", "resumo da acao"),
     "valor_causa": ("valor da causa", "valor causa", "valor atribuido a causa", "valor atribuido", "valor da acao",
@@ -161,7 +164,9 @@ CONFIANCA_DA_FORMA = {("assunto", "natureza da acao"): 0.85, ("assunto", "nature
                       ("materia_principal", "natureza da acao"): 0.75, ("materia_principal", "natureza"): 0.7,
                       ("passivo_potencial", "passivo"): 0.9, ("passivo_potencial", "contingencia"): 0.85,
                       ("pagamento_realizado", "pagamento"): 0.9, ("cnpj_processado", "cnpj"): 0.8,
-                      ("justificativa_probabilidade", "justificativa"): 0.85}
+                      ("justificativa_probabilidade", "justificativa"): 0.85,
+                      # "Tipo de processo" costuma ser a classe; só o conteúdo (Judicial/Administrativo) diz que não é
+                      ("tipo_processo", "tipo processo"): 0.6, ("tipo_processo", "tipo de processo"): 0.6}
 # Formas que servem como segunda opção de OUTRO campo (aparece como candidato, nunca vence o primeiro)
 FORMAS_EXTRAS = {"materia_principal": ("natureza da acao", "natureza")}
 # Cabeçalhos com palavras a mais, reconhecidos por padrão: (expressão sobre a chave sem acento, destino, confiança)
@@ -344,6 +349,10 @@ def _numero_ok(valor):
 _VIZINHAS_DO_PERCENTUAL = {"provisao", "probabilidade", "passivo_potencial", "passivo_atualizado", "percentual_provisao"}
 
 
+def _tipo_processo_ok(valor):
+    return base.chave(valor) in ("judicial", "administrativo", "processo judicial", "processo administrativo")
+
+
 def _so_percentual(cabecalho):
     """O cabeçalho é só o sinal de porcentagem ("%", "% ", "perc.")?"""
     return _chave_com_percentual(cabecalho) in ("percentual", "perc", "pct", "porcentagem")
@@ -380,6 +389,8 @@ def propor_mapeamento(cabecalhos, amostras=None):
         cnj = _razao(amo, _tem_cnj)
         if cnj is not None and cnj >= 0.5 and not any(d == "numero" and s >= 0.9 for s, d in cands):
             cands = sorted([(s, d) for s, d in cands if d != "numero"] + [(0.9, "numero")], key=lambda x: (-x[0], x[1]))
+        if (_razao(amo, _tipo_processo_ok) or 0) >= 0.8:         # "Tipo", "Natureza"...: o que manda é o que está escrito
+            cands = [(0.95, "tipo_processo")]
         ajustados = []
         for s, d in cands:
             if d in ficha.CAMPOS and ficha.CAMPOS[d][2] in ("data", "dinheiro") and len([v for v in amo if not base.vazio(v)]) >= 3:
@@ -564,7 +575,7 @@ def _carregar_xlsx(caminho, max_linhas):
         wb_v.close()
         if wb_f is not None:
             wb_f.close()
-    return grades, avisos
+    return [exportacao.traduzir(g, avisos) for g in grades], avisos
 
 
 decodificar_texto = comum.decodificar_texto
@@ -592,7 +603,8 @@ def carregar_csv(caminho):
         linhas = [[c.strip() for c in l] for l in csv.reader(io.StringIO(texto), dialeto)]
     except csv.Error as e:
         return [], [base.aviso("erro", "arquivo_ilegivel", nome, f"O CSV não pôde ser lido ({e}).")]
-    return [Grade(Path(caminho).stem or "csv", linhas)], []
+    avisos = []
+    return [exportacao.traduzir(Grade(Path(caminho).stem or "csv", linhas), avisos)], avisos
 
 
 def _linha_tem_cnj(linha):
@@ -625,8 +637,20 @@ def cabecalho_exato_b(grade, indice, regs):
     return sum(1 for v in linha if isinstance(v, str) and _expandir(base.chave(v)) in _EXATOS_B)
 
 
+def _linha_administrativa(linha, col_tipo, nome_da_aba=""):
+    """A própria planilha diz que a linha é de processo administrativo? (coluna de tipo ou nome da aba). Só com esse
+    indício um número fora do padrão judicial é aceito; sem ele, continua sendo erro de digitação a conferir."""
+    if col_tipo is not None and col_tipo < len(linha) and not base.vazio(linha[col_tipo]):
+        return taxonomia.normalizar("tipo_processo", linha[col_tipo]) == "Administrativo"
+    return "administrativ" in base.chave(nome_da_aba or "")
+
+
+def _coluna_do_campo(registros, campo):
+    return next((r["indice"] for r in registros if r["campo"] == campo and r["aplicado"]), None)
+
+
 def grades_de_processos(grades):
-    """[(grade, indice_cabecalho, registros)] das grades que têm cabeçalho com `numero` e ao menos um número CNJ abaixo."""
+    """[(grade, indice_cabecalho, registros)] das grades que têm cabeçalho com `numero` e ao menos um número de processo abaixo."""
     saida = []
     for g in grades:
         achado = achar_cabecalho(g)
@@ -635,7 +659,9 @@ def grades_de_processos(grades):
         i, regs = achado
         num = next(r for r in regs if r["campo"] == "numero" and r["aplicado"])
         if any(base.achar_numeros(g.celula(r, num["indice"])) for r in range(i + 1, len(g.linhas))
-               if isinstance(g.celula(r, num["indice"]), str)):
+               if isinstance(g.celula(r, num["indice"]), str)) or any(
+                _linha_administrativa(g.linhas[r], _coluna_do_campo(regs, "tipo_processo"), g.nome)
+                and cart.numero_administrativo(g.celula(r, num["indice"])) for r in range(i + 1, len(g.linhas))):
             saida.append((g, i, regs))
     return saida
 
@@ -853,6 +879,12 @@ def _traduzir(avisos_conv, onde):
     return [base.aviso(n, c, onde, m, cand) for n, c, m, cand in avisos_conv]
 
 
+def _orgao_administrativo(campos):
+    """Sigla do órgão (ANTT, SEFAZ...) para a coluna Tribunal de um processo administrativo; None se não der para saber."""
+    return next((s for c in ("vara", "parte_contraria", "autores") if c in campos
+                 and (s := ficha.sigla_do_orgao(campos[c]["valor"]))), None)
+
+
 def extrair_processos(grade, indice_cab, registros, cliente_padrao=None, avisos=None):
     """Lê as linhas abaixo do cabeçalho. -> (processos, colunas_sem_destino)
     `registros`: mapeamento (de `propor_mapeamento`, já ajustado). Os avisos vão para a lista `avisos`."""
@@ -862,6 +894,7 @@ def extrair_processos(grade, indice_cab, registros, cliente_padrao=None, avisos=
     aplicados = [r for r in registros if r["campo"] and r["aplicado"]]
     por_coluna = {r["indice"]: r["campo"] for r in aplicados}
     col_num = next((j for j, c in por_coluna.items() if c == "numero"), None)
+    col_tipo = _coluna_do_campo(registros, "tipo_processo")
     processos, ignoradas = [], []
     lidas = []             # linhas (índices) que viraram processo
     com_erro = []          # células com valor de erro do Excel
@@ -889,7 +922,9 @@ def extrair_processos(grade, indice_cab, registros, cliente_padrao=None, avisos=
         if not base.achar_numeros(texto_num) and _repete_cabecalho(grade.linhas[indice_cab], linha):
             ignoradas.append(f"linha {numero_linha}: cabeçalho repetido")
             continue
-        if not texto_num or not base.achar_numeros(texto_num):
+        do_orgao = (cart.numero_administrativo(texto_num)
+                    if not base.achar_numeros(texto_num) and _linha_administrativa(linha, col_tipo, nome) else None)
+        if not texto_num or not (do_orgao or base.achar_numeros(texto_num)):
             eh_total = any(_TOTAL.match(base.chave(t)) for t in (texto_num, primeira) if t)
             if eh_total:
                 rodape = True
@@ -904,7 +939,7 @@ def extrair_processos(grade, indice_cab, registros, cliente_padrao=None, avisos=
                 avisos.append(base.aviso("erro", "numero_invalido", onde_linha,
                                          f"{texto_num[:60]!r} não tem o formato de número de processo (NNNNNNN-DD.AAAA.J.TR.OOOO); linha não lida.", [texto_num[:60]]))
             continue
-        principal, vinculados, av_num = base.interpretar_numeros(texto_num, onde_linha)
+        principal, vinculados, av_num = (do_orgao, [], []) if do_orgao else base.interpretar_numeros(texto_num, onde_linha)
         avisos.extend(av_num)
         if principal is None:
             continue
@@ -953,8 +988,14 @@ def extrair_processos(grade, indice_cab, registros, cliente_padrao=None, avisos=
         justificativa = extras.pop("justificativa_probabilidade", None)      # "REMOTA - texto": o texto vai para o seu campo
         if justificativa and "justificativa_probabilidade" not in campos:
             campos["justificativa_probabilidade"] = base.montar_campo("justificativa_probabilidade", justificativa, "migrado")
+        if do_orgao and "tipo_processo" not in campos:          # veio pelo nome da aba
+            campos["tipo_processo"] = base.montar_campo("tipo_processo", "Administrativo", "migrado")
         lidas.append(i)
         ultimo = ultimo_texto
+        if not lista_andamentos and "ultimo_andamento" in campos:
+            # histórico corrido, sem "Em DD/MM/AAAA": a maior data do texto pode ser um prazo ou uma audiência futura;
+            # se a planilha tem a coluna da data, é ela que vale
+            ultimo = campos["ultimo_andamento"]["valor"]
         if ultimo is None and "ultimo_andamento" in campos:
             ultimo = campos["ultimo_andamento"]["valor"]
         if cliente_padrao and "cliente" not in campos:
@@ -964,7 +1005,8 @@ def extrair_processos(grade, indice_cab, registros, cliente_padrao=None, avisos=
             f"aba {nome!r}, linha {numero_linha}" if nome else f"linha {numero_linha}",
             ativo=extras.get("ativo") if "ativo" in extras else (False if aba_de_encerrados else None),
             fecho=fecho, andamentos=lista_andamentos,
-            momento_qualificador=extras.get("momento_qualificador")))
+            momento_qualificador=extras.get("momento_qualificador"),
+            tribunal=_orgao_administrativo(campos) if do_orgao else None))
     if ignoradas:
         avisos.append(base.aviso("info", "linhas_ignoradas", onde_aba,
                                  f"{len(ignoradas)} linha(s) ignorada(s) por serem marcadores ou totais.", ignoradas[:20]))
