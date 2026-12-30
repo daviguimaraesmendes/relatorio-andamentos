@@ -1,6 +1,19 @@
-# Relatório de Andamentos — versão 2.0.0-beta12
+# Relatório de Andamentos — versão 2.0.0-beta14
 
 Esta é a versão de teste da **Fase 2**. Ela acrescenta, ao que você já usa, a montagem e a atualização de relatórios completos (texto, planilha e dashboard). O acesso ao jus.br e aos TRTs é o mesmo que já funciona; a aba **Atualizar** da versão anterior continua no painel, como plano B.
+
+## 0000000000000. Novo no beta14 (Avisos, Agenda e Comparar planilha)
+
+**Abra o painel de novo depois de atualizar.** Há três telas novas no menu.
+
+1. **Diário de Justiça como reserva.** Quando o site do tribunal não responde, a coleta procura esses processos no Diário de Justiça e leva as publicações novas para **Revisar**. Eles continuam na lista de conferir à mão, porque o Diário mostra só o que foi publicado. Não usa senha.
+2. **Alertas do Diário.** Em **Avisos**, o botão **Procurar no Diário agora** separa as publicações que parecem ordem de pagamento, penhora, audiência, perícia, sessão de julgamento ou prazo. Cada uma fica na lista até você clicar em **Já conferi**. É uma ajuda por regra fixa: não substitui o acompanhamento oficial das intimações.
+3. **Agenda.** Reúne as audiências, perícias e sessões com data futura escritas nos documentos, e baixa um arquivo para o Google Agenda, o Outlook ou o calendário do Mac. O programa **não calcula prazo**: "Conferir prazo" é só um lembrete. O arquivo sai sem o nome do cliente, a menos que você marque a opção.
+4. **Pastas novas.** Em **Comparar planilha**, o programa compara a planilha de abertura de pastas com a carteira e mostra os processos dos seus clientes que ainda não estão nela. Você marca quais incluir. Se a planilha está no Google, guarde o endereço uma vez e use **Baixar do Google**.
+5. **Atualizar a partir de outra planilha.** Na mesma tela, envie uma planilha ou um Word atualizado por outra pessoa. O programa mostra as diferenças lado a lado e só grava o que você marcar. Os andamentos vão para **Revisar**, e uma cópia da carteira é guardada antes. PDFs de peças não entram por aqui.
+6. **Tribunal sem o seu cadastro.** Quando um TRT pede cadastro, o programa anota e deixa de tentar entrar lá até você clicar em **Já me cadastrei**, em **Avisos**.
+7. **Advogado anterior ainda intimado.** Preencha as duas listas de advogados em **Avisos** e o programa mostra em quais processos o anterior ainda recebe as intimações.
+8. **Administrativos parados.** **Avisos** lista os que estão há 180 dias ou mais sem notícia (o prazo pode ser mudado). **Conferi hoje** recomeça a contagem; se você escrever o que viu, o texto vai para **Revisar**.
 
 ## 00000000000. Novo no beta12 (processos administrativos, planilha de outros sistemas e assinatura)
 

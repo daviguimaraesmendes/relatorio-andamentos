@@ -107,6 +107,50 @@ def liberar():
     arquivo_trava().unlink(missing_ok=True)
 
 
+# --- em quais tribunais a conta já existe ---------------------------------------
+# A senha do PDPJ é uma só, mas cada PJe tem o seu cadastro de usuário. Quando o tribunal pede esse cadastro, fica anotado, e a
+# coleta não tenta entrar lá de novo até a pessoa dizer, na tela Avisos, que já se cadastrou.
+
+def arquivo_cadastros():
+    return comum.PROJETOS_DIR / ".tribunais_pje.json"
+
+
+def _chave_do_tribunal(trt, grau=1):
+    return "TST" if int(grau) == 3 else f"TRT{int(trt)}" + ("" if int(grau) == 1 else f" ({int(grau)}º grau)")
+
+
+def cadastros():
+    """{"TRT7": {"situacao": "ok" | "sem_cadastro", "em": "AAAA-MM-DDTHH:MM:SS"}}"""
+    try:
+        dados = comum.load_json(arquivo_cadastros(), {})
+    except (OSError, ValueError):
+        return {}
+    return dados if isinstance(dados, dict) else {}
+
+
+def anotar_cadastro(trt, grau, situacao):
+    try:
+        dados = cadastros()
+        dados[_chave_do_tribunal(trt, grau)] = {"situacao": situacao, "em": datetime.datetime.now().isoformat(timespec="seconds")}
+        comum.save_json(arquivo_cadastros(), dados)
+    except OSError:
+        pass                                     # é só uma anotação: nunca atrapalha o login
+
+
+def sem_cadastro(trt, grau=1):
+    return cadastros().get(_chave_do_tribunal(trt, grau), {}).get("situacao") == "sem_cadastro"
+
+
+def cadastro_feito(tribunal):
+    """A pessoa disse que já se cadastrou: a próxima coleta volta a tentar (uma vez, como sempre)."""
+    dados = cadastros()
+    if dados.get(tribunal, {}).get("situacao") != "sem_cadastro":
+        return False
+    del dados[tribunal]
+    comum.save_json(arquivo_cadastros(), dados)
+    return True
+
+
 def _iniciar_envio():
     """Chamado ANTES de digitar a primeira credencial: cria a trava de forma atômica, marcada "em andamento". Se já
     existe (outra tentativa em curso, ou falha não liberada), levanta PdpjErro sem ter enviado nada. Devolve o token
@@ -343,6 +387,8 @@ def entrar(nav, trt=7, consulta=True, relogio=time.time, dormir=time.sleep, grau
                 travar(etapa, mensagem, minha[0] if minha else None)
             except Exception:                    # noqa: BLE001 - a trava "em andamento" já está de pé; não perde a PdpjErro
                 pass
+        if etapa == "sem_cadastro":
+            anotar_cadastro(trt, grau, "sem_cadastro")
         _diag(nav, etapa, mensagem, {"enviado": list(enviou)})
         raise PdpjErro(etapa, mensagem, trava=bool(enviou))
 
@@ -363,6 +409,7 @@ def entrar(nav, trt=7, consulta=True, relogio=time.time, dormir=time.sleep, grau
         except Exception as e:  # noqa: BLE001 - imprevisto (janela fechada, erro do navegador): trava se algo já foi enviado
             falhar("erro", f"Erro inesperado durante o login ({type(e).__name__}).")
     _liberar_se_minha(minha[0] if minha else None)   # entrou: só some a trava criada por esta tentativa
+    anotar_cadastro(trt, grau, "ok")
     if not consulta:
         return {"ok": True, "etapa": "login", "mensagem": "Login no PDPJ concluído.", "captcha": None}
     return _entrar_na_consulta(nav)

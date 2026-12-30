@@ -192,6 +192,8 @@ def levantar(agora=None):
     d["atencao"] = _tentar(_texto_de_atencao, "")
     d["coleta"] = _coleta(lista, agora)
     d["em_andamento"] = _tentar(_tarefa_em_andamento, "")
+    import avisos
+    d["avisos"] = _tentar(avisos.resumo, {})
     return d
 
 
@@ -423,6 +425,26 @@ def _cartao_acao(d):
                    _botao("Ver todos", "/triagem"), alto=True)
 
 
+AVISOS_DO_CARTAO = (("diario", "/avisos#diario", "publicação do Diário para conferir", "publicações do Diário para conferir"),
+                    ("agenda", "/agenda", "compromisso ou prazo nos próximos 7 dias", "compromissos ou prazos nos próximos 7 dias"),
+                    ("tribunais", "/avisos#tribunais", "tribunal pede o seu cadastro", "tribunais pedem o seu cadastro"),
+                    ("advogados", "/avisos#advogados", "intimação em nome do advogado anterior", "intimações em nome do advogado anterior"),
+                    ("administrativos", "/avisos#administrativos", "administrativo parado há muito tempo", "administrativos parados há muito tempo"),
+                    ("pastas", "/comparar", "pasta nova fora da carteira", "pastas novas fora da carteira"))
+
+
+def _cartao_avisos(d):
+    """Só aparece quando há o que conferir."""
+    linhas = "".join(f"<li><a class='ini-tit' href='{url}'>{_e(_plural(d['avisos'][chave], um, varios))}</a></li>"
+                     for chave, url, um, varios in AVISOS_DO_CARTAO if d.get("avisos", {}).get(chave))
+    if not linhas:
+        return ""
+    return _cartao("Avisos", "O que vale conferir, mesmo sem coleta nova.", f"<ul class='ini-lista'>{linhas}</ul>",
+                   "Reúne publicações do Diário de Justiça, compromissos da Agenda, tribunais que pedem cadastro, advogado anterior ainda "
+                   "intimado, administrativos parados e pastas novas. São indicações por regra fixa: confira antes de agir.",
+                   _botao("Ver avisos", "/avisos"))
+
+
 def _cartao_coleta(d, agora):
     c = d["coleta"]
     if c["quando"] is None and not d["em_andamento"]:
@@ -486,7 +508,7 @@ def pagina_inicio(cabecalho, agora=None):
         h.append(_atalhos())
         if d["processos"] == 0:
             h.append(f"<div class='ini-grade'>{_primeiros_passos(d)}</div>")
-        h.append("<div class='ini-grade'>" + _cartao_acao(d) + _cartao_coleta(d, agora) + _cartao_proximas(d) + "</div>")
+        h.append("<div class='ini-grade'>" + _cartao_acao(d) + _cartao_avisos(d) + _cartao_coleta(d, agora) + _cartao_proximas(d) + "</div>")
     h.append("</div>")
     return "".join(h)
 

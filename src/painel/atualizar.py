@@ -131,6 +131,10 @@ def registrar(app, TOKEN, cabecalho, token_ok):
                 args, descricao = py + [str(raiz / "src" / "pdpj.py"), "--inspecionar"], "Tela de login do PDPJ (sem digitar nada)"
         elif tipo == "ia":
             args, descricao = py + [str(raiz / "src" / "ia_local.py"), "--instalar"], "Instalação da IA local"
+        elif tipo in ("diario", "diario_faltantes"):
+            args = py + [str(raiz / "src" / "diario.py"), "--projeto", comum.PROJETO,
+                         "--todos" if tipo == "diario" else "--faltantes"]
+            descricao = "Consulta ao Diário de Justiça"
         elif tipo == "conferencia":
             dias = re.sub(r"\D", "", request.form.get("dias", "7")) or "7"
             args = py + [str(raiz / "src" / "conferencia.py"), "--projeto", comum.PROJETO, "--dias", dias, "--sem-abrir"]

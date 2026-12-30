@@ -20,6 +20,12 @@
 | `/config` | GET, POST | `painel/configuracao.py` | `configuracao` |
 | `/documento` | GET | `painel/documentos.py` | `documento` |
 | `/print` | GET | `painel/documentos.py` | `ver_print` |
+| `/avisos` | GET | `painel/avisos_tela.py` | `avisos_ver` |
+| `/avisos/publicacao`, `/avisos/cadastro`, `/avisos/advogados`, `/avisos/administrativo` | POST | `painel/avisos_tela.py` | conferir ou levar a Revisar; cadastro feito; listas; conferência manual |
+| `/agenda`, `/agenda.ics` | GET | `painel/agenda_tela.py` | `agenda_ver`, `agenda_ics` |
+| `/agenda/novo`, `/agenda/conferir` | POST | `painel/agenda_tela.py` | acrescentar, tirar da lista |
+| `/comparar` | GET | `painel/comparar.py` | `comparar_ver` |
+| `/comparar/pastas`, `/comparar/incluir`, `/comparar/externa`, `/comparar/aplicar` | POST | `painel/comparar.py` | pastas novas; outra planilha |
 | `/acesso` | GET, POST | `painel/acesso_tela.py` | `pagina_acesso` |
 | `/cadastro`, `/cadastro/cliente`, `/cadastro/importar`, `/cadastro/processo`, `/cadastro/completar`, `/cadastro/descobrir`, `/cadastro/pendente` | | `cadastro.py` | inalterado |
 

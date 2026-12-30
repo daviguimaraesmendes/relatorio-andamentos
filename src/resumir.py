@@ -396,7 +396,7 @@ def processar_documento(ev, modelo, falta, *, perfil=None):
         texto = Path(ev["texto_arquivo"]).read_text(encoding="utf-8")
     ctx = contexto_do_processo(ev["numero"])
     quem = autoria(texto, ev["tipo"], ev.get("descricao", ""))
-    frase = frase_documento(ev["tipo"], ev.get("descricao", ""), quem, ctx.get("contraria", ""))
+    frase = ev.get("frase_fixa") or frase_documento(ev["tipo"], ev.get("descricao", ""), quem, ctx.get("contraria", ""))
     ev.update(autoria=quem, frase=frase, modelo=None, polo_cliente=ctx.get("polo"))
     alertas = ev.setdefault("alertas", [])
     if quem == "outro" and texto:

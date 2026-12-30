@@ -110,7 +110,8 @@ CODIGOS_PARA_CONFERIR = ("ignorados", "numero_repetido", "numero_em_dois_lugares
                          "processo_novo_no_arquivo", "texto_acima_do_limite", "valor_divergente", "campo_divergente",
                          "numero_dv_invalido", "numero_invalido", "duplicata_provavel", "vinculo_provavel",
                          "vinculado_em_dois_principais", "grafias_do_mesmo_nome", "materia_dois_rotulos",
-                         "duplicata_exata_fundida", "processo_sem_cliente", "evento_nao_processado")
+                         "duplicata_exata_fundida", "processo_sem_cliente", "evento_nao_processado", "diario_reserva",
+                         "diario_fora_do_ar")
 
 _TRAVA = threading.RLock()
 
@@ -842,6 +843,10 @@ def pos_coleta(slug, ao_progresso=None):
     """Gancho de `painel.assistente.AO_CONCLUIR`: quando a coleta da tela termina, processa os eventos e faz a
     síntese (o resto é a revisão, na tela Revisar)."""
     opcoes = opcoes_da_coleta(slug)         # escolhas do modo de trabalho (sem modo escolhido, tudo como sempre)
+    with _TRAVA, _em(slug):
+        aviso = _reserva_do_diario(slug, _conferir_manualmente(slug), ao_progresso)
+        if aviso:
+            _avisar_no_ciclo([aviso])
     r1 = processar_eventos(slug, ao_progresso=ao_progresso, resumos_ia=opcoes["resumos_ia"])
     r2 = (sintetizar(slug, ao_progresso=ao_progresso, usar_ia=opcoes["resumos_ia"]) if opcoes["sintese"]
           else {"fichas": 0, "momentos": 0, "sem_momento": 0, "pulada": True})
@@ -849,6 +854,20 @@ def pos_coleta(slug, ao_progresso=None):
 
 
 # ================================================================ processamento dos eventos
+
+def _reserva_do_diario(slug, conferir, ao_progresso=None):
+    """O que o tribunal não deixou ler é procurado no Diário de Justiça e vira rascunho (diario.reserva). Devolve o aviso para
+    o ciclo, ou None. É complemento: qualquer falha aqui não derruba a coleta."""
+    numeros = [i["numero"] for i in conferir if cart.CNJ.search(i["numero"])]
+    if not numeros:
+        return None
+    try:
+        diario = _mod("diario")
+        _progresso(ao_progresso, "diario", f"Procurando {len(numeros)} processo(s) no Diário de Justiça, porque o tribunal não respondeu")
+        return diario.aviso_da_reserva(diario.reserva(numeros))
+    except Exception as erro:  # noqa: BLE001
+        return _aviso("atencao", "diario_fora_do_ar", "Diário de Justiça", f"Não consegui procurar no Diário de Justiça ({type(erro).__name__}).")
+
 
 def _contexto_da_ficha(f):
     cliente = ficha.obter(f, "cliente") or ""
@@ -871,7 +890,7 @@ def _resumir_documento(ev, f, perfil, slug, cache_provedores, resumos_ia=True):
             texto = Path(ev["texto_arquivo"]).read_text(encoding="utf-8")
     ctx = _contexto_da_ficha(f) if f else {"cliente": ev.get("cliente") or "", "polo": "", "contraria": "", "variacoes": []}
     quem = traduzir.autoria(texto, ev.get("tipo", ""), ev.get("descricao", ""))
-    frase = traduzir.frase_documento(ev.get("tipo", ""), ev.get("descricao", ""), quem, ctx.get("contraria", ""))
+    frase = ev.get("frase_fixa") or traduzir.frase_documento(ev.get("tipo", ""), ev.get("descricao", ""), quem, ctx.get("contraria", ""))
     ev.update(autoria=quem, frase=frase, polo_cliente=ctx.get("polo"), motor="regra")
     alertas = ev.setdefault("alertas", [])
     if quem == "outro" and texto:
@@ -1354,6 +1373,9 @@ def _rodar_ciclo(tipo, projeto, fichas_alvo_fn, *, profundidade, modo, entregas,
             return _resultado(True, f"Coleta em andamento ou pausada: {resumo_fila.get('coletado', 0)} de {resumo_fila.get('total', 0)} "
                               "coletado(s). Rode de novo para continuar.", avisos, [], etapa="coleta", fila=resumo_fila,
                               processos=len(alvo), conferir_manualmente=[], pendentes_de_revisao=0)
+        aviso_do_diario = _reserva_do_diario(slug, _conferir_manualmente(slug, fila_usada), ao_progresso)
+        if aviso_do_diario:
+            avisos.append(aviso_do_diario)
         _progresso(ao_progresso, "processamento", "Processando os eventos coletados")
         cont = processar_eventos(slug, profundidade=profundidade, ao_progresso=ao_progresso, resumos_ia=opc["resumos_ia"])
         sint = (sintetizar(slug, numeros={f["numero"] for f in alvo}, ao_progresso=ao_progresso, usar_ia=opc["resumos_ia"])

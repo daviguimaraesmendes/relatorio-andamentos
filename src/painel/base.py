@@ -246,6 +246,9 @@ def faixa_de_atencao():
 # Ícones de linha (24x24, traço 1,75), embutidos: o painel não carrega nada de fora.
 ICONES = {
     "inicio": "<path d='M3 10.5 12 3l9 7.5'/><path d='M5 9.5V20h5v-6h4v6h5V9.5'/>",
+    "avisos": "<path d='M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z'/><path d='M10 21h4'/>",
+    "agenda": "<rect x='3' y='5' width='18' height='16' rx='2'/><path d='M3 10h18M8 3v4M16 3v4M8 14h3M8 17h6'/>",
+    "comparar": "<rect x='3' y='4' width='7' height='16' rx='1.5'/><rect x='14' y='4' width='7' height='16' rx='1.5'/><path d='M5.5 9h2M5.5 13h2M16.5 9h2M16.5 13h2'/>",
     "fluxo": "<path d='M12 3l1.8 4.7 4.7 1.8-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z'/><path d='M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z'/>",
     "atualizar": "<path d='M20 11a8 8 0 0 0-14.5-4.5L4 8'/><path d='M4 4v4h4'/><path d='M4 13a8 8 0 0 0 14.5 4.5L20 16'/><path d='M20 20v-4h-4'/>",
     "revisar": "<path d='M9 11l3 3 8-8'/><path d='M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9'/>",
@@ -292,13 +295,15 @@ def _favicon():
 
 # (chave, endereço, rótulo). A ordem é a da barra lateral; GRUPOS separa os blocos com um traço fino.
 SUBABAS = [("inicio", "/inicio", "Início"),
+           ("avisos", "/avisos", "Avisos"), ("agenda", "/agenda", "Agenda"),
            ("fluxo", "/fluxo", "Assistente"), ("atualizar", "/atualizar", "Atualizar"), ("revisar", "/", "Revisar"),
            ("planilha", "/planilha", "Planilha"),
            ("cadastro", "/cadastro", "Clientes e processos"), ("pedidos", "/pedidos", "Pedidos"),
+           ("comparar", "/comparar", "Comparar planilha"),
            ("entregas", "/entregas", "Entregas"), ("migracao", "/migracao", "Migrar de modelo"),
            ("perfil", "/perfil", "Perfil"), ("ia", "/ia", "IA"), ("config", "/config", "Configuração")]
-GRUPOS = {"inicio": 0, "fluxo": 0, "atualizar": 0, "revisar": 0, "planilha": 0,
-          "cadastro": 1, "pedidos": 1, "entregas": 1, "migracao": 1,
+GRUPOS = {"inicio": 0, "avisos": 0, "agenda": 0, "fluxo": 0, "atualizar": 0, "revisar": 0, "planilha": 0,
+          "cadastro": 1, "pedidos": 1, "comparar": 1, "entregas": 1, "migracao": 1,
           "perfil": 2, "ia": 2, "config": 2}
 NOME_DO_PAINEL = "Relatório de Andamentos"
 

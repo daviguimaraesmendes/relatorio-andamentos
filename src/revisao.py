@@ -18,7 +18,7 @@ from flask import Flask
 import cadastro
 import comum
 from comum import config
-from painel import (acesso_tela, assistente, atualizar, base, configuracao, configurar, documentos, entregas, ia,
+from painel import (acesso_tela, agenda_tela, assistente, atualizar, avisos_tela, base, comparar, configuracao, configurar, documentos, entregas, ia,
                     inicio, migracao, pedidos, perfil, planilha_mes, processo, projetos, relatorio_html, revisao_eventos,
                     revisao_lote, revisao_resumir)
 
@@ -46,7 +46,7 @@ def erro_inesperado(erro):
 
 for tela in (inicio, base, projetos, revisao_eventos, atualizar, planilha_mes, relatorio_html, configuracao,
              documentos, acesso_tela, configurar, cadastro, revisao_lote, processo, pedidos, ia, assistente, migracao,
-             entregas, perfil, revisao_resumir):
+             entregas, perfil, revisao_resumir, avisos_tela, agenda_tela, comparar):
     tela.registrar(app, TOKEN, cabecalho, token_ok)
 
 

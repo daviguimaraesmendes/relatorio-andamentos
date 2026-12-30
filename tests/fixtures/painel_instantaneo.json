@@ -1,32 +1,32 @@
 {
  "GET / com aviso de acesso": {
-  "sha256": "e306b188e52c1184",
+  "sha256": "91447197403f144a",
   "status": 200,
-  "tamanho": 54188,
+  "tamanho": 55448,
   "tipo": "text/html"
  },
  "GET / com rascunhos": {
-  "sha256": "82a5ae5a237ca602",
+  "sha256": "ff9fdb84e09fde04",
   "status": 200,
-  "tamanho": 63043,
+  "tamanho": 64303,
   "tipo": "text/html"
  },
  "GET / com tarefa em andamento": {
-  "sha256": "bf7a57f25a72ac12",
+  "sha256": "eb168d1fd8f0425d",
   "status": 200,
-  "tamanho": 54291,
+  "tamanho": 55551,
   "tipo": "text/html"
  },
  "GET / depois das ações": {
-  "sha256": "b8edfebddc7eb221",
+  "sha256": "6c48b8262543758b",
   "status": 200,
-  "tamanho": 54158,
+  "tamanho": 55418,
   "tipo": "text/html"
  },
  "GET / sem rascunhos": {
-  "sha256": "d2a662260676032e",
+  "sha256": "f9d0b0dfa43967f0",
   "status": 200,
-  "tamanho": 36212,
+  "tamanho": 37472,
   "tipo": "text/html"
  },
  "GET / sem relatório (vai para /novo)": {
@@ -37,69 +37,69 @@
   "tipo": "text/html"
  },
  "GET /acesso com teste concluído": {
-  "sha256": "e8a41c4817b0d42a",
+  "sha256": "4c603686362a1220",
   "status": 200,
-  "tamanho": 44211,
+  "tamanho": 45471,
   "tipo": "text/html"
  },
  "GET /acesso com teste em andamento": {
-  "sha256": "3e5e40bb88c83120",
+  "sha256": "5837135f1c336304",
   "status": 200,
-  "tamanho": 44431,
+  "tamanho": 45691,
   "tipo": "text/html"
  },
  "GET /acesso nada configurado": {
-  "sha256": "eef93e2546c7bee5",
+  "sha256": "a687b74b418a3842",
   "status": 200,
-  "tamanho": 44218,
+  "tamanho": 45478,
   "tipo": "text/html"
  },
  "GET /acesso sem relatório": {
-  "sha256": "e16f78c9c40c94cf",
+  "sha256": "4b825070313966e7",
   "status": 200,
-  "tamanho": 44112,
+  "tamanho": 45372,
   "tipo": "text/html"
  },
  "GET /atualizar conferência concluída": {
-  "sha256": "4c59a3ecffbf2bfd",
+  "sha256": "b98dc01f59c6e68e",
   "status": 200,
-  "tamanho": 38802,
+  "tamanho": 40062,
   "tipo": "text/html"
  },
  "GET /atualizar já atualizado": {
-  "sha256": "fab10a9235b7ae2e",
+  "sha256": "572e2d500bdff2c3",
   "status": 200,
-  "tamanho": 38083,
+  "tamanho": 39343,
   "tipo": "text/html"
  },
  "GET /atualizar primeira vez": {
-  "sha256": "1599deb2423d60b8",
+  "sha256": "8b2fa675ec247bba",
   "status": 200,
-  "tamanho": 39375,
+  "tamanho": 40635,
   "tipo": "text/html"
  },
  "GET /atualizar tarefa concluída": {
-  "sha256": "26872408a26cc343",
+  "sha256": "cbccd0a710bc2b8f",
   "status": 200,
-  "tamanho": 38802,
+  "tamanho": 40062,
   "tipo": "text/html"
  },
  "GET /atualizar tarefa em andamento": {
-  "sha256": "6b64807aa6db3090",
+  "sha256": "12e58edd72a74092",
   "status": 200,
-  "tamanho": 39631,
+  "tamanho": 40891,
   "tipo": "text/html"
  },
  "GET /cadastro com dados": {
-  "sha256": "e1d7ca02a68f5f84",
+  "sha256": "2b2b5e69331adea8",
   "status": 200,
-  "tamanho": 50273,
+  "tamanho": 51533,
   "tipo": "text/html"
  },
  "GET /cadastro com pendentes": {
-  "sha256": "f2c7e5c61af13fa1",
+  "sha256": "9f84b487fd5881b5",
   "status": 200,
-  "tamanho": 51836,
+  "tamanho": 53096,
   "tipo": "text/html"
  },
  "GET /cadastro sem relatório (vai para /novo)": {
@@ -110,15 +110,15 @@
   "tipo": "text/html"
  },
  "GET /cadastro vazio": {
-  "sha256": "6554bcf3b256d926",
+  "sha256": "7b03217285d45f94",
   "status": 200,
-  "tamanho": 48045,
+  "tamanho": 49305,
   "tipo": "text/html"
  },
  "GET /config": {
-  "sha256": "915c076f116a5fff",
+  "sha256": "fd73bf7583a6557b",
   "status": 200,
-  "tamanho": 36492,
+  "tamanho": 37752,
   "tipo": "text/html"
  },
  "GET /config sem relatório (vai para /novo)": {
@@ -136,21 +136,21 @@
   "tipo": "text/html"
  },
  "GET /documento fora da pasta": {
-  "sha256": "56235d572fb44cbd",
+  "sha256": "5ff22f302f92ca3a",
   "status": 404,
-  "tamanho": 33017,
+  "tamanho": 34277,
   "tipo": "text/html"
  },
  "GET /documento sem arquivo": {
-  "sha256": "56235d572fb44cbd",
+  "sha256": "5ff22f302f92ca3a",
   "status": 404,
-  "tamanho": 33017,
+  "tamanho": 34277,
   "tipo": "text/html"
  },
  "GET /documento sem id": {
-  "sha256": "56235d572fb44cbd",
+  "sha256": "5ff22f302f92ca3a",
   "status": 404,
-  "tamanho": 33017,
+  "tamanho": 34277,
   "tipo": "text/html"
  },
  "GET /documento sem relatório (vai para /novo)": {
@@ -161,15 +161,15 @@
   "tipo": "text/html"
  },
  "GET /novo": {
-  "sha256": "6c8a2ca68a732b0f",
+  "sha256": "a4d35b2d7d5cbb19",
   "status": 200,
-  "tamanho": 34960,
+  "tamanho": 36220,
   "tipo": "text/html"
  },
  "GET /novo sem relatório": {
-  "sha256": "9dc1b20f825a0705",
+  "sha256": "89f27dea902e7f0d",
   "status": 200,
-  "tamanho": 34884,
+  "tamanho": 36144,
   "tipo": "text/html"
  },
  "GET /p/<inexistente>": {
@@ -186,15 +186,15 @@
   "tipo": "text/html"
  },
  "GET /planilha com arquivo": {
-  "sha256": "00357c0875d35ba5",
+  "sha256": "b33073c04cd05ac2",
   "status": 200,
-  "tamanho": 37293,
+  "tamanho": 38553,
   "tipo": "text/html"
  },
  "GET /planilha referência sumida": {
-  "sha256": "3489f3ebdf2a96fd",
+  "sha256": "8098fc403fdac55c",
   "status": 200,
-  "tamanho": 37297,
+  "tamanho": 38557,
   "tipo": "text/html"
  },
  "GET /planilha sem relatório (vai para /novo)": {
@@ -205,9 +205,9 @@
   "tipo": "text/html"
  },
  "GET /planilha vazia": {
-  "sha256": "b6f875f02ca9b81b",
+  "sha256": "0d2d8fd0e440a007",
   "status": 200,
-  "tamanho": 36670,
+  "tamanho": 37930,
   "tipo": "text/html"
  },
  "GET /print": {
@@ -217,21 +217,21 @@
   "tipo": "image/png"
  },
  "GET /print id inexistente": {
-  "sha256": "11fcc29fc3e81ec2",
+  "sha256": "47454fc8e4d029e6",
   "status": 404,
-  "tamanho": 33009,
+  "tamanho": 34269,
   "tipo": "text/html"
  },
  "GET /print sem print": {
-  "sha256": "11fcc29fc3e81ec2",
+  "sha256": "47454fc8e4d029e6",
   "status": 404,
-  "tamanho": 33009,
+  "tamanho": 34269,
   "tipo": "text/html"
  },
  "GET /relatorio fora da pasta": {
-  "sha256": "4c90c6e228be47fc",
+  "sha256": "9b5bf2e351a7b20a",
   "status": 404,
-  "tamanho": 32946,
+  "tamanho": 34206,
   "tipo": "text/html"
  },
  "GET /relatorio html": {
@@ -242,15 +242,15 @@
   "tipo": "text/html"
  },
  "GET /relatorio pasta": {
-  "sha256": "4c90c6e228be47fc",
+  "sha256": "9b5bf2e351a7b20a",
   "status": 404,
-  "tamanho": 32946,
+  "tamanho": 34206,
   "tipo": "text/html"
  },
  "GET /relatorio sem p": {
-  "sha256": "4c90c6e228be47fc",
+  "sha256": "9b5bf2e351a7b20a",
   "status": 404,
-  "tamanho": 32946,
+  "tamanho": 34206,
   "tipo": "text/html"
  },
  "GET /relatorio sem relatório (vai para /novo)": {
@@ -731,153 +731,153 @@
   ]
  ],
  "mensagem /acesso salva": {
-  "sha256": "e2a41219d6eeb4a3",
+  "sha256": "b6b9469d8b5aeccc",
   "status": 200,
-  "tamanho": 44921,
+  "tamanho": 46181,
   "tipo": "text/html"
  },
  "mensagem /acesso segredo inválido": {
-  "sha256": "a288f3177638a58a",
+  "sha256": "cbb1dbc597804a84",
   "status": 200,
-  "tamanho": 44444,
+  "tamanho": 45704,
   "tipo": "text/html"
  },
  "mensagem /acesso só dados": {
-  "sha256": "233f4bb2dcb804cd",
+  "sha256": "451a9ca11057b546",
   "status": 200,
-  "tamanho": 44764,
+  "tamanho": 46024,
   "tipo": "text/html"
  },
  "mensagem /cadastro após criar": {
-  "sha256": "3236321fa1446e0d",
+  "sha256": "b102b44d9f52db96",
   "status": 200,
-  "tamanho": 46275,
+  "tamanho": 47535,
   "tipo": "text/html"
  },
  "mensagem /cadastro cliente repetido": {
-  "sha256": "8924340ed04c874e",
+  "sha256": "45b6704ea4fbd865",
   "status": 200,
-  "tamanho": 49076,
+  "tamanho": 50336,
   "tipo": "text/html"
  },
  "mensagem /cadastro cliente salvo": {
-  "sha256": "77c7be14ad30a601",
+  "sha256": "63f924f776178f2d",
   "status": 200,
-  "tamanho": 49071,
+  "tamanho": 50331,
   "tipo": "text/html"
  },
  "mensagem /cadastro completar": {
-  "sha256": "c54ee09a68dd94dc",
+  "sha256": "f36027f4db8d7784",
   "status": 200,
-  "tamanho": 50401,
+  "tamanho": 51661,
   "tipo": "text/html"
  },
  "mensagem /cadastro descobrir": {
-  "sha256": "c232f564d4cad21c",
+  "sha256": "f3d3986599a72d8e",
   "status": 200,
-  "tamanho": 48123,
+  "tamanho": 49383,
   "tipo": "text/html"
  },
  "mensagem /cadastro importar": {
-  "sha256": "a36b3175327b0bc0",
+  "sha256": "31e6a8ebc29691ca",
   "status": 200,
-  "tamanho": 50409,
+  "tamanho": 51669,
   "tipo": "text/html"
  },
  "mensagem /cadastro importar vazio": {
-  "sha256": "2501e59dec233cb2",
+  "sha256": "6d6026d752635504",
   "status": 200,
-  "tamanho": 49087,
+  "tamanho": 50347,
   "tipo": "text/html"
  },
  "mensagem /cadastro pendente ignorado": {
-  "sha256": "96d349eadfa9f9fc",
+  "sha256": "56199741643123cb",
   "status": 200,
-  "tamanho": 51493,
+  "tamanho": 52753,
   "tipo": "text/html"
  },
  "mensagem /cadastro pendente incluído": {
-  "sha256": "df8c68c9d1036566",
+  "sha256": "3da5205d58f5c932",
   "status": 200,
-  "tamanho": 52637,
+  "tamanho": 53897,
   "tipo": "text/html"
  },
  "mensagem /cadastro processo removido": {
-  "sha256": "9e6dfc8276bf027e",
+  "sha256": "c362ab0b7226581e",
   "status": 200,
-  "tamanho": 50304,
+  "tamanho": 51564,
   "tipo": "text/html"
  },
  "mensagem /cadastro processo salvo": {
-  "sha256": "66986ca7f58077a1",
+  "sha256": "a789cff8cdccd0ec",
   "status": 200,
-  "tamanho": 50319,
+  "tamanho": 51579,
   "tipo": "text/html"
  },
  "mensagem /cadastro remover em uso": {
-  "sha256": "a3fe5c26fa658a94",
+  "sha256": "00f95bc92dbc9962",
   "status": 200,
-  "tamanho": 50383,
+  "tamanho": 51643,
   "tipo": "text/html"
  },
  "mensagem /config nome vazio": {
-  "sha256": "fd118cb55abdf7a7",
+  "sha256": "53836e3a29c525b8",
   "status": 200,
-  "tamanho": 36552,
+  "tamanho": 37812,
   "tipo": "text/html"
  },
  "mensagem /config planilha inexistente": {
-  "sha256": "948d51274f60dc7d",
+  "sha256": "48cb107319a58a37",
   "status": 200,
-  "tamanho": 36664,
+  "tamanho": 37924,
   "tipo": "text/html"
  },
  "mensagem /config salva": {
-  "sha256": "14e70431e645f301",
+  "sha256": "9c44eac35ba0d0be",
   "status": 200,
-  "tamanho": 36587,
+  "tamanho": 37847,
   "tipo": "text/html"
  },
  "mensagem /interromper": {
-  "sha256": "e3b5d02541f5b612",
+  "sha256": "bf22a64ca2cd8a9c",
   "status": 200,
-  "tamanho": 39708,
+  "tamanho": 40968,
   "tipo": "text/html"
  },
  "mensagem /novo sem nome": {
-  "sha256": "8428120d01ecb202",
+  "sha256": "0c440317d0f332ca",
   "status": 200,
-  "tamanho": 35047,
+  "tamanho": 36307,
   "tipo": "text/html"
  },
  "mensagem /planilha arquivo errado": {
-  "sha256": "a4dfe164220511f1",
+  "sha256": "a5dc6eb4e69f5b94",
   "status": 200,
-  "tamanho": 36718,
+  "tamanho": 37978,
   "tipo": "text/html"
  },
  "mensagem /planilha gerada": {
-  "sha256": "43a607931a9e6ee6",
+  "sha256": "815fe9c83080a48b",
   "status": 200,
-  "tamanho": 37406,
+  "tamanho": 38666,
   "tipo": "text/html"
  },
  "mensagem /planilha referência atual": {
-  "sha256": "e054dc2ea6a37cbd",
+  "sha256": "02ffa44c8b24459d",
   "status": 200,
-  "tamanho": 37406,
+  "tamanho": 38666,
   "tipo": "text/html"
  },
  "mensagem /planilha sem modelo": {
-  "sha256": "7c1e3d0fa62b64dd",
+  "sha256": "bcf196fc4e08ce9d",
   "status": 200,
-  "tamanho": 36794,
+  "tamanho": 38054,
   "tipo": "text/html"
  },
  "mensagem /tarefa duplicada": {
-  "sha256": "df62b5ee62571835",
+  "sha256": "bd824c6f7f0981fd",
   "status": 200,
-  "tamanho": 39707,
+  "tamanho": 40967,
   "tipo": "text/html"
  },
  "mostrar chamou": [
@@ -959,8 +959,17 @@
   "/ GET -> inicio",
   "/acesso GET,POST -> pagina_acesso",
   "/acesso/pdpj/liberar POST -> liberar_pdpj",
+  "/agenda GET -> agenda_ver",
+  "/agenda.ics GET -> agenda_ics",
+  "/agenda/conferir POST -> agenda_conferir",
+  "/agenda/novo POST -> agenda_novo",
   "/atencao.json GET -> atencao_json",
   "/atualizar GET -> atualizar",
+  "/avisos GET -> avisos_ver",
+  "/avisos/administrativo POST -> avisos_administrativo",
+  "/avisos/advogados POST -> avisos_advogados",
+  "/avisos/cadastro POST -> avisos_cadastro",
+  "/avisos/publicacao POST -> avisos_publicacao",
   "/busca GET -> busca_tela",
   "/cadastro GET -> cadastro",
   "/cadastro/cliente POST -> salvar_cliente",
@@ -970,6 +979,11 @@
   "/cadastro/lote POST -> lote",
   "/cadastro/pendente POST -> pendente",
   "/cadastro/processo POST -> salvar_processo",
+  "/comparar GET -> comparar_ver",
+  "/comparar/aplicar POST -> comparar_aplicar",
+  "/comparar/externa POST -> comparar_externa",
+  "/comparar/incluir POST -> comparar_incluir",
+  "/comparar/pastas POST -> comparar_pastas",
   "/config GET,POST -> configuracao",
   "/configurar GET -> configurar_tela",
   "/configurar POST -> configurar_salvar",
@@ -1041,9 +1055,9 @@
   "/versao.json GET -> versao_json"
  ],
  "tela depois de /mostrar": {
-  "sha256": "00357c0875d35ba5",
+  "sha256": "b33073c04cd05ac2",
   "status": 200,
-  "tamanho": 37293,
+  "tamanho": 38553,
   "tipo": "text/html"
  }
 }

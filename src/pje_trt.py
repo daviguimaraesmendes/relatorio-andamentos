@@ -224,6 +224,9 @@ def sessao_da_rodada(context, numero, abrir_pagina=None, entrar=None, grau=1):
     _TENTADOS.add(chave)                         # marcado ANTES: nenhuma segunda tentativa nesta rodada, aconteça o que acontecer
     _SESSOES[chave] = (context, None)
     import pdpj
+    if pdpj.sem_cadastro(trt, grau):             # já se sabe que a conta não existe lá: não abre a tela nem envia nada
+        _avisar(f"PJe próprio do {rotulo}: a sua conta ainda não está cadastrada neste tribunal (veja a tela Avisos).")
+        return None
     try:
         if pdpj.trava():
             raise pdpj.PdpjErro("travado", "Há uma trava de login do PDPJ; libere na tela Acesso e escritório.")
