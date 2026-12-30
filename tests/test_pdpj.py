@@ -190,6 +190,14 @@ class FalhaAntesDeEnviarNaoTrava(Base):
         self.assertEqual((e.exception.etapa, e.exception.trava), ("fora_do_ar", False))
         self.assertIsNone(pdpj.trava())
 
+    def test_tribunal_sem_cadastro_para_sem_digitar(self):
+        nav = NavFalso([tela(LOGIN), tela("https://pje.exemplo.invalid/primeirograu/Usuario/cadastro.seam?cid=1", usuario=True)])
+        with self.assertRaises(pdpj.PdpjErro) as e:
+            pdpj.entrar(nav, dormir=lambda s: None)
+        self.assertEqual((e.exception.etapa, e.exception.trava), ("sem_cadastro", False))
+        self.assertEqual(nav.digitado, [])
+        self.assertIsNone(pdpj.trava())
+
     def test_site_bloqueou_403(self):
         nav = self.fluxo_ok(texto_inicial="403 ERROR The request could not be satisfied. Request blocked.")
         with self.assertRaises(pdpj.PdpjErro) as ctx:

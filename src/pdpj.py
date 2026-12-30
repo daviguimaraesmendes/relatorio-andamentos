@@ -379,6 +379,10 @@ def _fazer_login(nav, cpf, senha, segredo, enviou, falhar, relogio, dormir, envi
     while not _logado(nav):
         if relogio() - inicio > ESPERA_MAX_S:
             falhar("tempo", "O login não concluiu a tempo (a tela esperada não apareceu).")
+        if "/cadastro" in nav.url().split("?")[0].lower():
+            # O PJe reconheceu a conta, mas ela não existe neste tribunal: preencher o cadastro é ato da pessoa.
+            falhar("sem_cadastro", "Este tribunal pediu o cadastro de usuário: a sua conta ainda não existe no PJe dele. "
+                                   "Entre uma vez pelo navegador, faça o cadastro e tente de novo.")
         erro = nav.erro_visivel()
         if erro_de_antes is None:
             erro_de_antes = erro

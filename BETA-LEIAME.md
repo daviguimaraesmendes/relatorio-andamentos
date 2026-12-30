@@ -12,6 +12,7 @@ Esta é a versão de teste da **Fase 2**. Ela acrescenta, ao que você já usa, 
 4. **"Sem atualizações" só do que foi consultado.** O relatório deixa de escrever "Em (data), sem atualizações" nos processos administrativos e nos que a coleta não conseguiu ler. Neles, a frase antiga fica com a data antiga.
 5. **Painel sem número inventado.** Quando o número de funcionários não foi informado, o cartão "Ativos por 100 empregados" não aparece mais (saía calculado sobre 100). Recuperação judicial em que o cliente é credor também deixa de somar na exposição, e o programa não sugere mais, nesses casos, o valor da causa (que é a dívida inteira) como valor estimado do cliente.
 6. **Login do jus.br que falha para a coleta.** Antes, o processo seguinte tentava o login de novo. Agora a coleta pausa e espera uma pessoa. Quem quiser uma única tentativa automática pode pôr `"tentativas_login_jusbr": 1` em `coleta`, no `config.json`; e, para parar também na primeira falha do PDPJ, `"parar_na_falha_do_pdpj": true`.
+   - Quando o tribunal ainda **não tem o seu cadastro** no PJe, o aviso agora diz isso, em vez de "não concluiu a tempo". O programa não preenche esse cadastro: ele é seu.
 7. **Resumo do processo** é um campo novo da ficha e uma coluna da planilha, que aparece quando há o que mostrar.
 
 ## 0000000000. Novo no beta11 (uso no Windows e revisão que não se perde)
