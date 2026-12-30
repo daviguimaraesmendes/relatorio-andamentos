@@ -15,6 +15,12 @@ Esta é a versão de teste da **Fase 2**. Ela acrescenta, ao que você já usa, 
 7. **Advogado anterior ainda intimado.** Preencha as duas listas de advogados em **Avisos** e o programa mostra em quais processos o anterior ainda recebe as intimações.
 8. **Administrativos parados.** **Avisos** lista os que estão há 180 dias ou mais sem notícia (o prazo pode ser mudado). **Conferi hoje** recomeça a contagem; se você escrever o que viu, o texto vai para **Revisar**.
 
+## 000000000000. Novo no beta13 (documento que o jus.br não abriu)
+
+**Abra o painel de novo depois de atualizar.**
+
+1. **Aviso de erro não passa mais por documento.** Quando o jus.br responde que a peça "não pôde ser carregada", o programa guardava essa mensagem como se fosse o documento e não tentava de novo. Agora fica só a imagem da tela, e ele tenta outra vez nas próximas coletas. Os que já estavam guardados assim também são baixados de novo. **Confira** os resumos em revisão feitos antes da beta13 a partir desses documentos: o programa não mexe neles.
+
 ## 00000000000. Novo no beta12 (processos administrativos, planilha de outros sistemas e assinatura)
 
 **Abra o painel de novo depois de atualizar.**
