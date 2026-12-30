@@ -48,6 +48,7 @@ import re
 import unicodedata
 from decimal import Decimal
 
+import comum
 import ficha as fch
 import taxonomia
 from traduzir import categoria as _categoria_do_documento
@@ -570,9 +571,21 @@ def _probabilidade(decisao, atos, ficha, avisos, numero):
     return _entrada(valor, regra, _evidencia_da_decisao(decisao), _ressalvas_da_decisao(decisao, atos, ficha))
 
 
+def _concurso_de_credores(ficha):
+    """Recuperação judicial e falência: o valor da causa é a dívida inteira da devedora, com todos os credores. Copiá-lo
+    para o valor estimado atribuiria ao cliente, que costuma ser um credor entre muitos, um risco que não é dele."""
+    texto = comum.normalizar(" ".join(str(fch.obter(ficha, c) or "") for c in ("classe", "assunto", "materia_principal")))
+    return "recuperacao judicial" in texto or "falencia" in texto
+
+
 def _valor_estimado(decisao, atos, ficha, avisos, numero):
     """Devolve (entrada ou None, base_incerta). `base_incerta`: o valor é o da causa por falta de valor na decisão."""
     causa = _dinheiro_da_ficha(ficha, "valor_causa")
+    if _concurso_de_credores(ficha):
+        avisos.append(_aviso("info", "concurso_de_credores", numero,
+                             "Recuperação judicial ou falência: informe à mão o valor do crédito ou do risco do cliente "
+                             "(o valor da causa é o da dívida inteira)."))
+        return None, True
 
     def da_causa(regra, ressalvas, incerta):
         if causa is None:
@@ -694,7 +707,7 @@ def _analisar(ficha, eventos, usar_relatorio=True):
     resultado = _resultado(decisao, atos, ficha)
     if resultado:
         campos["resultado"] = resultado
-    probabilidade = _probabilidade(decisao, atos, ficha, avisos, numero)
+    probabilidade = None if _concurso_de_credores(ficha) else _probabilidade(decisao, atos, ficha, avisos, numero)
     if probabilidade:
         campos["probabilidade"] = probabilidade
     estimado, incerto = _valor_estimado(decisao, atos, ficha, avisos, numero)
