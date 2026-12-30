@@ -743,8 +743,9 @@ def clientes_da_carteira(fichas):
 
 
 def selecionar_processos(fichas, cliente="", so_novos=False, excluir=()):
-    """Fichas ativas (só os números principais) conforme o filtro."""
-    return [f for f in fichas if f.get("ativo", True) and (not cliente or ficha.obter(f, "cliente") == cliente)
+    """Fichas ativas (só os números principais) conforme o filtro. Processo administrativo fica de fora: não há tribunal
+    onde procurá-lo (ele continua no relatório e nas entregas)."""
+    return [f for f in fichas if f.get("ativo", True) and ficha.coletavel(f) and (not cliente or ficha.obter(f, "cliente") == cliente)
             and (not so_novos or not f.get("linha_de_base")) and f["numero"] not in excluir]
 
 

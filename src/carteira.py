@@ -88,6 +88,19 @@ def numeros_no_texto(texto):
     return validos, [n for n, _ in invalidos]
 
 
+def numero_administrativo(texto):
+    """Número de processo ADMINISTRATIVO (auto de infração, processo de agência, notificação fiscal), limpo; None se o texto
+    não serve. Cada órgão numera do seu jeito, então aqui não há dígito a conferir: exige-se só que pareça uma referência
+    (uma linha curta, com pelo menos 3 algarismos). Um número judicial (CNJ), inteiro ou quebrado, nunca passa: ele tem de
+    ser lido, ou recusado, pela regra própria. Quem chama precisa ter OUTRO indício de que a linha é administrativa."""
+    s = re.sub(r"\s+", " ", str(texto if texto is not None else "").replace("\xa0", " ")).strip(" .;,:")
+    if not s or len(s) > 40 or s.count(" ") > 3 or len(re.findall(r"\d", s)) < 3:
+        return None
+    if CNJ.search(s) or re.search(r"\d{6,7}-\d{2}\.\d{4}", s) or not re.fullmatch(r"[\wºª./\- ]+", s):
+        return None
+    return None if set(re.sub(r"\D", "", s)) == {"0"} else s
+
+
 def _linhas_tabela(caminho):
     if caminho.suffix.lower() == ".xlsx":
         from openpyxl import load_workbook

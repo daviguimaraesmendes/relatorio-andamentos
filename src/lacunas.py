@@ -56,7 +56,7 @@ CAMPOS_DEDUZIVEIS = frozenset({"parte_contraria", "momento_atual", "momento_qual
                                "area", "materia_principal", "objeto", "polo_cliente", "resultado", "probabilidade",
                                "valor_estimado", "valor_economizado", "taxa_resolucao_dias", "data_transito",
                                "percentual_exito", "percentual_provisao", "deposito_judicial", "justificativa_probabilidade"})
-CAMPOS_OPCIONAIS = frozenset({"apelido", "contato", "observacoes", "momento_qualificador", "outras_partes", "terceirizado",
+CAMPOS_OPCIONAIS = frozenset({"apelido", "tipo_processo", "resumo", "contato", "observacoes", "momento_qualificador", "outras_partes", "terceirizado",
                               "data_citacao", "custas", "garantias", "valor_acordo", "valor_execucao", "valor_arbitrado",
                               "percentual_exito", "ativo_potencial", "justificativa_probabilidade", "houve_recurso",
                               "taxa_resolucao_dias", "valor_economizado"})

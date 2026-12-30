@@ -15,7 +15,8 @@ Regras:
   - arquivo ausente, ilegível ou malformado nunca derruba a tela: vale o padrão;
   - chaves desconhecidas do arquivo (por exemplo, o bloco "ia" do WS-18) são preservadas
     na gravação; esta tela não edita IA nem consentimento (ponto de extensão abaixo);
-  - além das chaves do contrato, o perfil guarda duas chaves aditivas, opcionais:
+  - além das chaves do contrato, o perfil guarda três chaves aditivas, opcionais: "assinatura" (nome e OAB do
+    escritório, que fecham o relatório em texto e o painel),
     "janela_coleta" ({"inicio": "20:00", "fim": "06:00"}, usada no modo contínuo) e
     "pasta_de_trabalho" (onde ficam entrada/ e saida/; vazio = a pasta do relatório;
     serve para apontar para uma pasta do Drive para Desktop).
@@ -64,6 +65,7 @@ PADRAO = {
     "modo_coleta": "continuo",
     "ia": {"provedor": "local", "consentimento_externo": False, "pseudonimizar": True},
     "parametros": {"headcount": None, "empresas_do_grupo": []},
+    "assinatura": "",
     "janela_coleta": JANELA_PADRAO,
     "pasta_de_trabalho": "",
 }
@@ -179,6 +181,8 @@ def aplicar_formulario(perfil, form, parcial=False):
             novo["colunas_ativas"] = colunas
         else:
             erros.append("Deixe pelo menos uma coluna ativa na planilha.")
+    if tem("assinatura"):
+        novo["assinatura"] = re.sub(r"\s+", " ", form.get("assinatura") or "").strip()[:200]
     if tem("pasta_de_trabalho"):
         pasta = (form.get("pasta_de_trabalho") or "").strip()
         if pasta and not Path(pasta).expanduser().is_dir():
@@ -235,6 +239,10 @@ def registrar(app, TOKEN, cabecalho, token_ok):
                  + "</select></label>"
                  + ajuda("Como o relatório em texto (Word) fica: o estilo A é mais completo; o B é compacto. Só muda a "
                          "aparência do .docx.") + "</p>")
+        h.append(f"<p><label>Assinatura do relatório<br><input type='text' name='assinatura' size='70' maxlength='200' "
+                 f"placeholder='ex.: Nome do Escritório, OAB-UF 0000' value='{e(p.get('assinatura') or '')}'></label>"
+                 + ajuda("O nome e a OAB do escritório, como devem aparecer no fim do relatório em texto (Word) e no rodapé do "
+                         "painel. Em branco, os arquivos saem sem assinatura.") + "</p>")
         h.append("<h2>Coleta" + ajuda("Como o programa busca os andamentos nos tribunais. A coleta só lê (nunca peticiona nem mexe "
                                       "no processo).") + "</h2><p><label>Profundidade<br><select name='profundidade'>"
                  + "".join(f"<option value='{k}' {sel(p['profundidade'], k)}>{e(v)}</option>" for k, v in PROFUNDIDADES.items())

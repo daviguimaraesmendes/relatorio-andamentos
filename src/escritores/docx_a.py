@@ -109,6 +109,7 @@ from lxml import etree
 
 if not __package__:       # executado como script (python3 src/escritores/docx_a.py ...): põe src/ no caminho
     sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+import carteira  # noqa: E402
 import comum  # noqa: E402
 import ficha as fch  # noqa: E402
 
@@ -120,6 +121,22 @@ ESTILOS = ("a", "compacto")
 ESTILO_DO_PERFIL = {"a": "a", "b": "compacto", "compacto": "compacto"}   # perfil["estilo_texto"] = "a | b"
 
 CNJ = re.compile(r"\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}")
+TITULO_ADMINISTRATIVO = re.compile(r"PROCESSO ADMINISTRATIVO N[º°o]\s*(.+?)\s*(?:\[|$)", re.I)
+
+
+def _numeros_do_titulo(titulo):
+    """Números do título de um bloco: os judiciais (CNJ) ou, no "PROCESSO ADMINISTRATIVO Nº ...", o número do órgão."""
+    achados = list(dict.fromkeys(CNJ.findall(titulo)))
+    m = None if achados else TITULO_ADMINISTRATIVO.search(titulo)
+    numero = carteira.numero_administrativo(m.group(1)) if m else None
+    return [numero] if numero else achados
+
+
+def _numeros_do_resumo(texto):
+    """Números da célula do quadro-resumo: os judiciais (CNJ) ou, sem nenhum, o número administrativo."""
+    achados = list(dict.fromkeys(CNJ.findall(texto)))
+    numero = None if achados else carteira.numero_administrativo(texto)
+    return [numero] if numero else achados
 DATA = r"\d{2}/\d{2}/\d{4}"
 # "Em 18/09/2026, sem atualizações." (e variantes), no FIM do texto; tolerante a espaços e maiúsculas
 FECHO = re.compile(r"(?:Em|Até)\s+(" + DATA + r")\s*,?\s*sem\s+(?:novas\s+)?"
@@ -159,7 +176,7 @@ TAGS_REVISAO = ("ins", "del", "moveFrom", "moveTo", "commentRangeStart", "commen
 PREFIXO_FECHO, SUFIXO_FECHO = "Em ", ", sem atualizações."
 OPCOES_PADRAO = {"fecho_apos_novidade": False, "renovar_fecho_dos_demais": False, "textos_conhecidos": None,
                  "campos_conhecidos": None, "data_base_conhecida": None, "limiar_duplicata": 0.7,
-                 "limiar_parecido": 0.4, "estilo": None, "sobrescrever_destino": False}
+                 "limiar_parecido": 0.4, "estilo": None, "sobrescrever_destino": False, "assinatura": None}
 
 
 def w(tag):
@@ -568,7 +585,7 @@ class _Bloco:
         self.tbl = tbl
         self.linhas = _filhos(tbl, "tr")
         self.titulo = _texto_linha(self.linhas[0])
-        self.numeros = list(dict.fromkeys(CNJ.findall(self.titulo)))
+        self.numeros = _numeros_do_titulo(self.titulo)
         self.campos, self.rotulos = {}, {}
         for ri, tr in enumerate(self.linhas[1:], start=1):
             cels = _filhos(tr, "tc")
@@ -637,7 +654,7 @@ class _Resumo:
         saida = []
         for tr in self.linhas[self.cabecalho + 1:]:
             cels = _filhos(tr, "tc")
-            numeros = list(dict.fromkeys(CNJ.findall(_texto_celula(cels[self.col["numero"] or 0]) if cels else "")))
+            numeros = _numeros_do_resumo(_texto_celula(cels[self.col["numero"] or 0]) if cels else "")
             if numeros:
                 get = lambda k: _texto_celula(cels[self.col[k]]).strip() if self.col[k] is not None and self.col[k] < len(cels) else ""
                 saida.append((tr, numeros, {"assunto": get("assunto"), "momento": get("momento"), "ultimo": get("ultimo")}))
@@ -675,7 +692,7 @@ class _Documento:
             linhas = _filhos(tbl, "tr")
             if not linhas or any(_Resumo._eh_cabecalho(tr) for tr in linhas[:2]):
                 continue
-            if CNJ.search(_texto_linha(linhas[0])) and re.search(
+            if _numeros_do_titulo(_texto_linha(linhas[0])) and re.search(
                     r"PROCESSO|AGRAVO|APENSO|RECURSO|REAJUIZ|VINCULAD", _sem_acento(_texto_linha(linhas[0])).upper()):
                 saida.append(_Bloco(tbl))
         return saida
@@ -1064,7 +1081,8 @@ def _atualizar_data_base(ctx):
 def _titulo_processo(proc):
     numeros = proc.get("numeros") or [proc.get("numero")]
     tipos = proc.get("tipos") or []
-    partes = [f"PROCESSO Nº {numeros[0]}"]
+    administrativo = not CNJ.search(str(numeros[0])) and carteira.numero_administrativo(numeros[0])
+    partes = [f"PROCESSO {'ADMINISTRATIVO ' if administrativo else ''}Nº {numeros[0]}"]
     for i, n in enumerate(numeros[1:]):
         partes.append(f"{TITULO_DO_VINCULO.get(tipos[i] if i < len(tipos) else '', 'PROCESSO VINCULADO Nº')} {n}")
     momento = _momento_do_proc(proc)
@@ -1547,11 +1565,36 @@ def gerar(destino, relatorio, *, chaves=None, **opcoes):
         doc.body.remove(seguinte)
     doc.body.remove(bloco_modelo.tbl)
     linha_modelo.getparent().remove(linha_modelo)
+    _assinar(ctx)
     ctx.mudanca(None, "documento", None, "gerado do zero")
     _gravar_pacote(modelo, destino, doc.serializar())
     _fechar_resultado(ctx, destino)
     _portao(destino, res)
     return res
+
+
+def _tirar_assinatura(doc, assinatura):
+    """Tira a assinatura do ciclo anterior (um parágrafo só com ela), para os processos novos não entrarem depois dela."""
+    for p in doc.paragrafos_topo():
+        if assinatura and _chave(_texto_par(p)) == _chave(assinatura):
+            doc.body.remove(p)
+
+
+def _assinar(ctx):
+    """Último parágrafo do documento: a assinatura do escritório (perfil), centralizada e em negrito."""
+    assinatura = ctx.opc.get("assinatura")
+    if not assinatura:
+        return
+    e = _Estilo(ctx.opc.get("estilo") or "a")
+    ultimo = [f for f in ctx.doc.body if f.tag != w("sectPr")]
+    if ultimo and ultimo[-1].tag == w("tbl"):
+        _antes_da_secao(ctx.doc, _el(_par_vazio_xml(e)))
+    _antes_da_secao(ctx.doc, _el(e.par(e.run(assinatura, True), "center")))
+
+
+def _antes_da_secao(doc, elemento):
+    secao = doc.body.find(w("sectPr"))
+    secao.addprevious(elemento) if secao is not None else doc.body.append(elemento)
 
 
 def atualizar(origem, destino, atualizacoes, data_base, *, chaves=None, **opcoes):
@@ -1586,6 +1629,7 @@ def atualizar(origem, destino, atualizacoes, data_base, *, chaves=None, **opcoes
     if "word/comments.xml" in extras:
         ctx.aviso("info", "documento", "tem_comentarios", "o documento tem comentários: partes de comentários preservadas")
 
+    _tirar_assinatura(doc, opc.get("assinatura"))
     _atualizar_data_base(ctx)
     resumo = doc.resumo()
     if resumo is None:
@@ -1643,7 +1687,8 @@ def atualizar(origem, destino, atualizacoes, data_base, *, chaves=None, **opcoes
         ctx.aviso("info", "documento", "processos_sem_atualizacao",
                   f"{len(demais)} processo(s) do arquivo ficaram intactos (sem atualização informada)",
                   [b.numeros[0] for b in demais])
-    mudou = bool(res["mudancas"])
+    _assinar(ctx)
+    mudou = bool(res["mudancas"]) or bool(opc.get("assinatura"))
     _gravar_pacote(origem, destino, doc.serializar() if mudou else original)
     _fechar_resultado(ctx, destino)
     _portao(destino, res)
@@ -1778,6 +1823,8 @@ def gravar(molde, estado, destino, **opcoes):
     if opc["estilo"] is None:
         perfil = estado.get("perfil") or {}
         opc["estilo"] = ESTILO_DO_PERFIL.get(str(perfil.get("estilo_texto") or "a").strip().lower(), "a")
+    if opc["assinatura"] is None:
+        opc["assinatura"] = str((estado.get("perfil") or {}).get("assinatura") or "").strip()
     destino = Path(destino)
     if molde is None:
         return gerar(destino, {"cliente": estado.get("cliente"), "data_base": data_base, "processos": procs},

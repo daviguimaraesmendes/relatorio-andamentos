@@ -136,8 +136,8 @@ PROBABILIDADE = {"Possível": ("possivel",), "Provável": ("provavel",), "Remota
 AREA = {"Trabalhista": ("trabalho", "direito do trabalho", "justica do trabalho", "laboral", "reclamacao trabalhista"),
         "Cível": ("civel", "civil", "direito civil", "justica comum"),
         "Consumidor": ("consumo", "direito do consumidor", "relacao de consumo", "juizado especial"),
-        "Tributário": ("tributario", "fiscal", "direito tributario", "execucao fiscal"),
-        "Administrativo": ("direito administrativo", "direito publico", "servidor publico"),
+        "Tributário": ("tributario", "tributaria", "fiscal", "direito tributario", "execucao fiscal"),
+        "Administrativo": ("direito administrativo", "direito publico", "servidor publico", "regulatorio", "regulatoria"),
         "Ambiental": ("direito ambiental",),
         "Empresarial": ("direito empresarial", "societario", "comercial", "direito comercial", "recuperacao judicial",
                         "falencia"),
@@ -400,7 +400,12 @@ MATERIA_SINONIMOS = {
     "Tutela de urgência": ("tutela antecipada", "tutela provisoria", "liminar", "tutela cautelar"),
 }
 
+TIPO_PROCESSO = {"Judicial": ("judiciario", "processo judicial", "contencioso judicial"),
+                 "Administrativo": ("processo administrativo", "procedimento administrativo", "contencioso administrativo",
+                                    "extrajudicial administrativo")}
+
 VOCABULARIOS = {
+    "tipo_processo": TIPO_PROCESSO,
     "polo": POLO, "situacao": SITUACAO, "fase": FASE, "resultado": RESULTADO, "probabilidade": PROBABILIDADE,
     "area": AREA, "tipo_vinculo": TIPO_VINCULO, "grau_tramitacao": GRAU_TRAMITACAO,
     "momento_atual": {k: MOMENTO_SINONIMOS.get(k, ()) for k in MOMENTO_ATUAL},

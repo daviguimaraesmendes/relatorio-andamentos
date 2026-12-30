@@ -40,6 +40,11 @@ Grau de tramitação (`grau_tramitacao`: "1º grau", "2º grau" ou "TST"): onde 
 coleta ir ao 2º grau/TST (junto do indício de recurso visto no 1º grau); a ferramenta o mantém atualizado com o maior grau
 que leu (origem "coletado"), e um valor digitado por pessoa ("humano") nunca é sobrescrito.
 
+Processo administrativo (`tipo_processo` = "Administrativo"): auto de infração, processo de agência reguladora, notificação
+fiscal. O número é livre (`carteira.numero_administrativo`), sem dígito verificador, e nenhum tribunal o conhece: a ficha
+entra no relatório e nas entregas, mas a coleta a pula (`coletavel`); quem acompanha é uma pessoa. Sem o campo, vale
+"Judicial" (todas as fichas antigas).
+
 Datas ficam em ISO (AAAA-MM-DD); dinheiro, em texto decimal com ponto e 2 casas
 ("1234.56"), para não ter erro de ponto flutuante. Use dinheiro() e data() para ler.
 
@@ -69,6 +74,7 @@ PLANOS = ("cliente", "polo_cliente", "parte_contraria", "responsavel", "contato"
 CAMPOS = {
     # identificação e gestão
     "cliente": ("Cliente", "gestao", "texto", None),
+    "tipo_processo": ("Tipo de processo", "gestao", "texto", "tipo_processo"),
     "apelido": ("Apelido do processo", "gestao", "texto", None),
     "responsavel": ("Responsável", "gestao", "texto", None),
     "contato": ("Contato", "gestao", "texto", None),
@@ -91,6 +97,7 @@ CAMPOS = {
     "area": ("Área do direito", "capa", "texto", "area"),
     "materia_principal": ("Matéria principal", "capa", "texto", None),
     "objeto": ("Objeto", "capa", "texto", None),
+    "resumo": ("Resumo do processo", "capa", "texto", None),
     "valor_causa": ("Valor da causa", "capa", "dinheiro", None),
     # situação
     "momento_atual": ("Momento atual do processo", "situacao", "texto", "momento_atual"),
@@ -235,6 +242,26 @@ def _numero_e_tribunal(numero):
     if validos:
         return validos[0]
     return str(numero).strip(), ""
+
+
+def eh_administrativo(ficha):
+    """A ficha é de processo administrativo? (Sem o campo, não: as fichas antigas são todas judiciais.)"""
+    return obter(ficha, "tipo_processo") == "Administrativo"
+
+
+def coletavel(ficha):
+    """O número dá para procurar nos tribunais? Processo administrativo com numeração própria do órgão, não."""
+    return not eh_administrativo(ficha) or bool(cart.numeros_no_texto(ficha.get("numero", ""))[0])
+
+
+def sigla_do_orgao(texto):
+    """"Agência Tal de Coisas - ATC" ou "Agência Tal de Coisas (ATC/CE)" -> "ATC"; "" se o nome não traz a sigla."""
+    texto = str(texto or "").strip()
+    inicio = re.match(r"([A-Z]{3,12})\s+-\s", texto)          # "ATC - AGÊNCIA TAL DE COISAS"
+    if inicio:
+        return inicio.group(1)
+    achados = re.findall(r"(?:\(|[-–]\s*)([A-Z]{3,12})(?:[/-][A-Z]{2})?\s*(?=\)|$|;)", texto)
+    return achados[0] if achados else ""
 
 
 def de_carteira_v1(item):
@@ -396,7 +423,7 @@ def validar(ficha):
     """Lista de problemas (texto); vazia = ficha coerente."""
     problemas = []
     validos, invalidos = cart.numeros_no_texto(ficha.get("numero", ""))
-    if not validos:
+    if not validos and not (eh_administrativo(ficha) and cart.numero_administrativo(ficha.get("numero"))):
         problemas.append(f"Número CNJ inválido: {ficha.get('numero')!r}")
     for nome, c in ficha.get("campos", {}).items():
         if nome not in CAMPOS:

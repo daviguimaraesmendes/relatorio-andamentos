@@ -333,6 +333,8 @@ def fichas_do_relatorio(rel, nome_arquivo=None):
         if not numero:
             continue
         f = ficha.nova_ficha(numero)
+        if p.get("tribunal"):                # processo administrativo: o órgão (ANTT, SEFAZ...) ocupa o lugar do tribunal
+            f["tribunal"] = f["tribunal"] or p["tribunal"]
         for campo, c in (p.get("campos") or {}).items():
             valor = c.get("valor") if isinstance(c, dict) else c
             if valor in (None, ""):
@@ -1183,6 +1185,8 @@ def _coletar(slug, fichas_alvo, *, profundidade, modo, coletor, fila, fila_opcoe
     fila = _fila(slug, fila, fila_opcoes)
     por_desde = {}
     for f in fichas_alvo:
+        if not ficha.coletavel(f):       # processo administrativo: nenhum tribunal o conhece; uma pessoa acompanha
+            continue
         desde = None if historico_todo else desde_do_processo(f, data_base_do_arquivo)
         # o grau de tramitação da ficha é o sinal para ler o 2º grau/TST; vale só para o processo principal
         # (o recurso vinculado tem outro número e outro rito)

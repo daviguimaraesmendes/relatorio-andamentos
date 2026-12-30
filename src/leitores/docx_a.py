@@ -44,6 +44,7 @@ from pathlib import Path
 
 from lxml import etree
 
+import carteira
 import ficha
 
 from . import base, grade
@@ -156,6 +157,12 @@ def _rotulos_conhecidos(linhas):
     return achados
 
 
+def _numero_administrativo(titulo):
+    """Número do órgão num título "PROCESSO ADMINISTRATIVO Nº ..." (o que o escritor do modelo A grava); None se não for."""
+    m = re.search(r"PROCESSO ADMINISTRATIVO N[º°o]\s*(.+?)\s*(?:\[|$)", titulo or "", re.I)
+    return carteira.numero_administrativo(m.group(1)) if m else None
+
+
 def _classificar(tbl):
     linhas = _linhas(tbl)
     if not linhas:
@@ -163,7 +170,7 @@ def _classificar(tbl):
     if any(_eh_cab_resumo(tr) for tr in linhas[:3]):
         return "resumo"
     primeira = next((tr for tr in linhas if _texto_linha(tr).strip()), None)
-    if primeira is not None and base.achar_numeros(_texto_linha(primeira)):
+    if primeira is not None and (base.achar_numeros(_texto_linha(primeira)) or _numero_administrativo(_texto_linha(primeira))):
         rotulos = _rotulos_conhecidos(linhas)
         if "andamentos" in rotulos or len(rotulos) >= 2:
             return "bloco"
@@ -363,7 +370,7 @@ def _ler_resumo(tbl):
             return _texto_celula(cels[j]) if j is not None and j < len(cels) else ""
 
         texto_numeros = get("numero")
-        if not base.achar_numeros(texto_numeros):
+        if not base.achar_numeros(texto_numeros) and not carteira.numero_administrativo(texto_numeros):
             continue
         itens.append({"numeros": texto_numeros, "assunto": get("assunto"), "momento": get("momento"),
                       "ultimo": get("ultimo"), "linha": ri + 1})
@@ -464,6 +471,8 @@ def ler(caminho, mapeamento=None):
     for item in resumo_itens:
         for o in base.achar_numeros(item["numeros"]):
             por_numero.setdefault(o["numero"], item)
+        if not base.achar_numeros(item["numeros"]):
+            por_numero.setdefault(carteira.numero_administrativo(item["numeros"]), item)
     usados = set()
     desconhecidos = {}
     cliente = rel["cliente"]
@@ -472,7 +481,12 @@ def ler(caminho, mapeamento=None):
         bloco = _ler_bloco(tbl)
         item = next((por_numero[o["numero"]] for o in base.achar_numeros(bloco["titulo"]) if o["numero"] in por_numero), None)
         av_bloco = []
-        principal, vinculados = _numeros_do_bloco(bloco["titulo"], item, onde, av_bloco)
+        do_orgao = _numero_administrativo(bloco["titulo"]) if not base.achar_numeros(bloco["titulo"]) else None
+        if do_orgao:
+            item = por_numero.get(do_orgao)
+            principal, vinculados = do_orgao, []
+        else:
+            principal, vinculados = _numeros_do_bloco(bloco["titulo"], item, onde, av_bloco)
         # dedupe: o mesmo número com dígito errado pode aparecer no título e no quadro-resumo
         for a in av_bloco:
             if a["codigo"] == "numero_dv_invalido" and any(
@@ -484,6 +498,8 @@ def ler(caminho, mapeamento=None):
         if principal is None:
             continue
         campos = {}
+        if do_orgao:
+            campos["tipo_processo"] = base.montar_campo("tipo_processo", "Administrativo", "migrado")
         if cliente:
             campos["cliente"] = base.montar_campo("cliente", cliente, "migrado")
         for campo, textos in bloco["valores"].items():

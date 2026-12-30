@@ -325,6 +325,8 @@ def _numeros_e_vinculos(fichas):
             continue
         vistas.add(numero)
         validos, _ = cart.numeros_no_texto(numero)
+        if not validos and ficha.eh_administrativo(f) and cart.numero_administrativo(numero):
+            continue             # numeração do próprio órgão: não há dígito verificador a conferir
         if not validos:
             achados.append(_achado("numero_invalido", [numero], f"Número CNJ inválido (dígito verificador): {numero!r}.",
                                    "Confira o número nos autos e corrija."))

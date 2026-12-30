@@ -202,7 +202,7 @@ const DASH = (function () {
     cliente: ["cliente"], responsavel: ["responsavel"], polo: ["polo do cliente", "polo"], parteContraria: ["parte contraria"],
     observacoes: ["observacoes", "observacao"], andamentos: ["andamentos"],
     vinculados: ["processos vinculados", "vinculados", "outros numeros"],
-    _ignorada: ["outra(s) parte(s)", "outras partes", "contato", "apelido do processo", "apelido", "classe", "assunto", "data de citacao", "percentual de exito"]
+    _ignorada: ["outra(s) parte(s)", "outras partes", "contato", "apelido do processo", "apelido", "classe", "assunto", "data de citacao", "percentual de exito", "resumo do processo"]
   };
   function montarIndice(cabecalho) {
     const idx = {}, usada = new Set();
@@ -300,6 +300,7 @@ const DASH = (function () {
   function linhaEhDeProcesso(numero, lin) {
     const s = String(numero).trim();
     if ((lin || []).some((c) => { const n = norm(c); return n.includes("nao alterar") || n.startsWith("total") || n.startsWith("subtotal"); })) return false;
+    if (/\d/.test(s) && (lin || []).some((c) => norm(c) === "administrativo")) return true; // auto de infração pode ter número curto
     if (/^\d+([.,]\d+)?$/.test(s) && s.replace(/\D/g, "").length < 7) return false; // contador de rodapé
     return /\d/.test(s);
   }

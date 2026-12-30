@@ -57,7 +57,7 @@ ZIP_DATA = (2026, 10, 7, 12, 0, 0)
 LARGURAS = {"autores": 30, "reus": 30, "vara": 32, "municipio": 18, "objeto": 40, "andamentos": 70,
             "numero": 26, "outras_partes": 26, "observacoes": 30, "materia_principal": 26, "assunto": 24,
             "momento_atual": 34, "valor_arbitrado": 18, "valor_estimado": 16, "justificativa_probabilidade": 40,
-            "cnpj_processado": 24, "passivo_potencial": 18, "passivo_atualizado": 20, "provisao": 18, "pagamento_realizado": 18}
+            "cnpj_processado": 24, "passivo_potencial": 18, "passivo_atualizado": 20, "provisao": 18, "pagamento_realizado": 18, "resumo": 60}
 HEADER_FILL = PatternFill("solid", fgColor="1F4E78")
 BORDA = Side(style="thin", color="BFBFBF")
 PROB = {"Provável": "FFC7CE", "Possível": "FFEB9C", "Remota": "C6EFCE"}
@@ -107,7 +107,7 @@ def _processos(wb):
         fmt = _formato(campo)
         if fmt:
             cel.number_format = fmt
-        if campo in ("andamentos", "objeto"):
+        if campo in ("andamentos", "objeto", "resumo"):
             cel.alignment = Alignment(wrap_text=True, vertical="top")
     cab = xlsx_b.CAMPOS_B
     # Economia, só de encerrado: causa - estimado. A planilha de contingências migrada não traz esses dois campos, e sim o
@@ -150,6 +150,7 @@ def _processos(wb):
         "resultado": list(taxonomia.RESULTADO), "area": list(taxonomia.AREA),
         "ativo": ["Sim", "Não"], "houve_recurso": ["Sim", "Não"], "terceirizado": ["Sim", "Não"],
         "deposito_judicial": ["Sim", "Não"], "grau_tramitacao": list(taxonomia.GRAU_TRAMITACAO),
+        "tipo_processo": list(taxonomia.TIPO_PROCESSO),
     }
     for campo, itens in listas.items():
         formula = '"' + ",".join(itens) + '"'

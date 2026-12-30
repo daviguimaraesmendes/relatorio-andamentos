@@ -32,7 +32,6 @@ from escritores import xlsx_b
 
 ABA = "Processos"
 COL_NUMERO, COL_ANDAMENTOS = "A", "P"      # planilhas da Fase 1 sem cabeçalho reconhecível
-CNJ = re.compile(r"\d{7}-\d{2}\.\d{4}\.\d\.\d{2}\.\d{4}")
 FECHO = re.compile(r"\s*Até\s+\d{2}/\d{2}/\d{4},?\s+sem\s+(atualizações|atualização|andamentos?)\.?\s*$", re.I)
 _DATA = re.compile(r"\d{2}/\d{2}/\d{4}")
 
@@ -138,9 +137,8 @@ def _abrir(caminho, **kw):
 def _linhas(ed, col_numero):
     linhas = {}
     for n in ed.folha.numeros():
-        achado = CNJ.search(str(ed.valor(n, col_numero) or ""))
-        if achado:
-            linhas[achado.group(0)] = n
+        for numero in xlsx_b._numeros_da_celula(ed.valor(n, col_numero))[:1]:
+            linhas[numero] = n
     return linhas
 
 
