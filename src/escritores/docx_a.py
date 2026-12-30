@@ -951,7 +951,9 @@ def _atualizar_andamentos(ctx, bloco, upd):
                       [antes_fecho or (fecho_longe[1].group(0).strip() if fecho_longe else "")])
 
     # 4) gravação
-    if not aceitos:
+    if not aceitos and upd.get("sem_consulta"):
+        pass            # ninguém consultou: o fecho antigo fica com a data dele e nenhum novo é escrito
+    elif not aceitos:
         if fecho_longe:
             p_longe, m_longe = fecho_longe
             if m_longe.group(1) != data_base and not _tem_revisao(p_longe):
@@ -1122,7 +1124,7 @@ def _pedacos_novo(ctx, proc, prefixo=PREFIXO_FECHO, sufixo=SUFIXO_FECHO):
         if pedacos:
             pedacos.append((" ", False))
         pedacos += _pedacos_andamento(a["data"], a["texto"])
-    if not aceitos or ctx.opc["fecho_apos_novidade"]:
+    if (not aceitos and not proc.get("sem_consulta")) or (aceitos and ctx.opc["fecho_apos_novidade"]):
         if pedacos:
             pedacos.append((" ", False))
         pedacos += [(prefixo, False), (ctx.data_base, True), (sufixo, False)]
@@ -1791,7 +1793,8 @@ def _proc_da_ficha(f, eventos_do_processo):
             "juizo": fch.obter(f, "vara"), "area": fch.obter(f, "area"), "materia": fch.obter(f, "materia_principal"),
             "momento_atual": canonico or None, "momento_qualificador": _qualificador_da_ficha(f) or qualificador,
             "ultimo_andamento": _data_br(fch.obter(f, "ultimo_andamento")),
-            "historico": base.get("andamentos_texto") or "", "andamentos": andamentos}
+            "historico": base.get("andamentos_texto") or "", "andamentos": andamentos,
+            "sem_consulta": fch.sem_consulta(f)}
 
 
 def gravar(molde, estado, destino, **opcoes):
@@ -1835,7 +1838,8 @@ def gravar(molde, estado, destino, **opcoes):
         atualizacoes.append({"numeros": p["numeros"], "momento_atual": p["momento_atual"],
                              "momento_qualificador": p["momento_qualificador"],
                              "ultimo_andamento": p["ultimo_andamento"], "andamentos": p["andamentos"],
-                             "texto_conhecido": opc["textos_conhecidos"].get(f["numero"]), "novo": p})
+                             "texto_conhecido": opc["textos_conhecidos"].get(f["numero"]), "novo": p,
+                             "sem_consulta": p["sem_consulta"]})
     return atualizar(molde, destino, atualizacoes, data_base, chaves=chaves, **{k: v for k, v in opc.items()})
 
 

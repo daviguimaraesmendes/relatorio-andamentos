@@ -254,6 +254,12 @@ def coletavel(ficha):
     return not eh_administrativo(ficha) or bool(cart.numeros_no_texto(ficha.get("numero", ""))[0])
 
 
+def sem_consulta(ficha):
+    """Ninguém consultou o processo neste ciclo: administrativo (o programa não acompanha) ou coleta que não deu certo
+    (`fluxos.entregar` marca `sem_consulta` na cópia). O relatório não pode dizer "sem atualizações" do que não olhou."""
+    return bool(ficha.get("sem_consulta")) or eh_administrativo(ficha)
+
+
 def sigla_do_orgao(texto):
     """"Agência Tal de Coisas - ATC" ou "Agência Tal de Coisas (ATC/CE)" -> "ATC"; "" se o nome não traz a sigla."""
     texto = str(texto or "").strip()

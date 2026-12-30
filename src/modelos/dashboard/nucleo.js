@@ -267,7 +267,9 @@ const DASH = (function () {
         } else if (/data (de )?referencia|data-base|data base/.test(r)) {
           const d = paraISO(direita[0]) || paraISO(abaixo[0]); if (d) out.dataRef = d;
         } else if (/headcount|numero de empregados|n de empregados|colaboradores|empregados/.test(r)) {
-          const n = parseDinheiro(direita[0] != null ? direita[0] : abaixo[0]); if (n != null && n > 0) out.headcount = n;
+          // só número sozinho: com o valor vazio, a explicação ao lado ("... por 100 funcionários") não é o headcount
+          const v = [direita[0], abaixo[0]].find((c) => c != null && /^\s*[\d.,]+\s*$/.test(String(c)));
+          const n = v != null ? parseDinheiro(v) : null; if (n != null && n > 0) out.headcount = n;
         }
       }
     }
@@ -367,6 +369,9 @@ const DASH = (function () {
     const poloN = norm(get("polo"));
     rec.polo = /ativ|autor|reclamante/.test(poloN) ? "ativo" : /passiv|reu|reclamad/.test(poloN) ? "passivo" : null;
     if (!rec.polo && GRUPO.length && empresaDoGrupo(rec.autores) && !empresaDoGrupo(rec.reus)) rec.polo = "ativo";
+    // na recuperação judicial o cliente é credor habilitado (ou a própria recuperanda): o valor da causa é o passivo
+    // inteiro da devedora e não pode entrar na exposição dele
+    if (!rec.polo && /^recuperacao judicial/.test(norm(get("materia")))) rec.polo = "ativo";
     // natureza: coluna tipo; senão aba administrativa; senão o padrão CNJ (só judicial tem número CNJ)
     const tn = norm(get("tipo"));
     rec.natureza = tn.startsWith("admin") ? "Administrativo" : tn.startsWith("judic") ? "Judicial" : norm(abaNome).includes("administr") ? "Administrativo" : rec.cnj ? "Judicial" : "Administrativo";

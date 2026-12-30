@@ -9,7 +9,9 @@ Esta é a versão de teste da **Fase 2**. Ela acrescenta, ao que você já usa, 
 1. **Processos administrativos entram no relatório.** Autos de infração, processos de agências, notificações do fisco e outros com numeração própria do órgão antes eram recusados na importação. Agora entram no Word, na planilha (coluna **Tipo de Processo**) e no painel (filtro **Natureza**). O programa **não os procura em tribunal nenhum**: quem acompanha e atualiza é você. Para serem aceitos, a planilha precisa dizer que são administrativos, numa coluna de tipo ou no nome da aba.
 2. **Planilha exportada de sistema de escritório.** O programa reconhece as que trazem "Cliente principal", "Contrário principal" e "Envolvidos". Dela saem o lado do cliente, autores e réus, fase, situação, grau, histórico, valores, depósitos e custas. Antes, a data do último andamento era lida como se fosse o histórico, e várias colunas se perdiam. "Favorável" e "Desfavorável" viram Procedente ou Improcedente conforme o lado do cliente: **confira**.
 3. **Assinatura do escritório.** Em **Perfil**, preencha **Assinatura do relatório** (nome e OAB). Ela fecha o relatório em Word e aparece no rodapé do painel.
-4. **Resumo do processo** é um campo novo da ficha e uma coluna da planilha, que aparece quando há o que mostrar.
+4. **"Sem atualizações" só do que foi consultado.** O relatório deixa de escrever "Em (data), sem atualizações" nos processos administrativos e nos que a coleta não conseguiu ler. Neles, a frase antiga fica com a data antiga.
+5. **Painel sem número inventado.** Quando o número de funcionários não foi informado, o cartão "Ativos por 100 empregados" não aparece mais (saía calculado sobre 100). Recuperação judicial em que o cliente é credor também deixa de somar na exposição.
+6. **Resumo do processo** é um campo novo da ficha e uma coluna da planilha, que aparece quando há o que mostrar.
 
 ## 0000000000. Novo no beta11 (uso no Windows e revisão que não se perde)
 

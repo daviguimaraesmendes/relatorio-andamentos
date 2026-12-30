@@ -2174,7 +2174,8 @@ class _Gravacao:
             base = ((f.get("linha_de_base") or {}).get("andamentos_texto") or "").strip()
             partida = atual if atual.strip() else base
             m = planilha.montar_texto(partida, plano.eventos, self.data_br, deduplicar=True,
-                                      fecho_apos_novidade=self.fecho_apos_novidade, limiar=self.limiar)
+                                      fecho_apos_novidade=self.fecho_apos_novidade, limiar=self.limiar,
+                                      sem_consulta=_ficha().sem_consulta(f))
             novo = m["texto"]
             ult = ((f.get("ultimo_texto_gravado") or {}).get("texto") or "")
             if ult and atual.strip() and planilha.chave_texto(ult) != planilha.chave_texto(atual):
@@ -2258,7 +2259,8 @@ class _Gravacao:
         if col_a is not None:
             base = ((f.get("linha_de_base") or {}).get("andamentos_texto") or "").strip()
             m = planilha.montar_texto(base, plano.eventos, self.data_br, deduplicar=True,
-                                      fecho_apos_novidade=self.fecho_apos_novidade, limiar=self.limiar)
+                                      fecho_apos_novidade=self.fecho_apos_novidade, limiar=self.limiar,
+                                      sem_consulta=_ficha().sem_consulta(f))
             texto = m["texto"]
             if len(texto) > LIMITE_CELULA:
                 self.acc["ignorados"].append({"numero": f["numero"], "motivo": "texto_acima_do_limite"})

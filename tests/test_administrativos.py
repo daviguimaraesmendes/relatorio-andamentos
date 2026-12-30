@@ -242,6 +242,37 @@ class Entregas(Base):
         docx_a.gravar(None, estado, tres)
         self.assertNotIn(ASSINATURA, self.paragrafos(tres))
 
+    def textos(self, caminho):
+        import openpyxl
+        if caminho.suffix == ".docx":
+            return {p["numero"]: p.get("fecho") for p in leitores.ler(caminho)["processos"]}
+        ws = openpyxl.load_workbook(caminho)["Processos"]
+        col = [c.value for c in ws[1]].index("Andamentos") + 1
+        return {str(ws.cell(r, 1).value): ws.cell(r, col).value for r in range(2, ws.max_row + 1)}
+
+    def test_nao_diz_sem_atualizacoes_do_que_ninguem_consultou(self):
+        """Administrativo e processo que a coleta não leu ficam sem o fecho (e o fecho antigo não muda de data)."""
+        for escritor, ext in ((xlsx_b, "xlsx"), (docx_a, "docx")):
+            um, dois = self.pasta / f"c1.{ext}", self.pasta / f"c2.{ext}"
+            escritor.gravar(None, self.estado(), um)
+            fechos = self.textos(um)
+            self.assertIn("2026", str(fechos[TRT]))
+            self.assertNotIn("sem atualiza", str(fechos["4821"]))
+            if ext == "docx":
+                self.assertIsNone(fechos["4821"])
+            depois = self.estado()
+            depois["data_base"] = "2026-10-31"
+            depois["fichas"] = [dict(f, sem_consulta=f["numero"] == TRT) for f in self.lista]
+            res = escritor.gravar(um, depois, dois)
+            self.assertEqual(self.textos(dois), fechos)
+            self.assertEqual([a for a in res["avisos"] if a["nivel"] == "erro"], [])
+
+    def test_falha_da_coleta_marca_a_ficha_da_entrega(self):
+        f = self.lista[0]
+        self.assertTrue(ficha.sem_consulta(fluxos._view(f, "docx_a", {f["numero"]})))
+        self.assertFalse(ficha.sem_consulta(fluxos._view(f, "docx_a", set())))
+        self.assertNotIn("sem_consulta", f)                         # a marca é da cópia, nunca da ficha gravada
+
     def test_assinatura_no_perfil(self):
         from werkzeug.datastructures import MultiDict
         novo, erros = perfil.aplicar_formulario(perfil._completar({}), MultiDict({"assinatura": f"  {ASSINATURA} "}), parcial=True)
@@ -256,7 +287,9 @@ class PainelNoNavegador(Base):
             from playwright.sync_api import sync_playwright
         except ImportError:
             self.skipTest("sem Playwright")
-        fs = list(self.fichas([linha(), auto("4821"), auto("AUTO01234562026")]).values())
+        rj = linha(**{"Número": TJ, "Natureza": "Cível", "Valor da causa": "R$ 90.000.000,00", "Valor envolvido": ""})
+        fs = list(self.fichas([linha(), auto("4821"), auto("AUTO01234562026"), rj]).values())
+        ficha.definir(fs[-1], "materia_principal", "Recuperação judicial", "humano", forcar=True)
         xlsx_b.gravar(None, {"cliente": CLIENTE, "data_base": "2026-09-24", "fichas": fs, "eventos": [], "perfil": {}, "parametros": {}},
                       self.pasta / "1.xlsx")
         dashboard.gravar(self.pasta / "1.xlsx", self.pasta / "p.html", {"parametros": {"empresas_do_grupo": [CLIENTE]}}, modo="embutido")
@@ -269,7 +302,9 @@ class PainelNoNavegador(Base):
             pag.goto((self.pasta / "p.html").as_uri())
             texto = pag.inner_text("#kpis-carteira")
             nav.close()
-        self.assertIn("1 judiciais · 2 administrativos", texto)
+        self.assertIn("2 judiciais · 2 administrativos", texto)
+        self.assertIn("1 com o cliente no polo ativo fora", texto)      # recuperação judicial: credor, não risco
+        self.assertNotIn("100 empregados", texto.lower())     # nº de funcionários vazio: a explicação ao lado não vira o número
 
 
 if __name__ == "__main__":
