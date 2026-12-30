@@ -25,7 +25,7 @@ O dono é o advogado Davi; os usuários finais NÃO são técnicos. Tudo o que o
 - Antes de mexer: `git fetch && git status -sb`; outras sessões empurram na mesma branch (`claude/gallant-pasteur-etzpu5`).
   Trabalho vai para essa branch; **promover para `main` só quando o Davi validar** (ele pede "promover para main"). Tag/release
   dispara o instalador do Windows: só se ele pedir. Commits terminam com `Co-Authored-By: Claude ... <noreply@anthropic.com>`.
-- Versão em `VERSAO` (hoje 2.0.0-beta13); subir quando o código muda para o painel dos usuários reiniciar sozinho. Notas em `BETA-LEIAME.md`.
+- Versão em `VERSAO` (hoje 2.0.0-beta14); subir quando o código muda para o painel dos usuários reiniciar sozinho. Notas em `BETA-LEIAME.md`.
 - Testes: crie um venv de apoio fora do repositório (`python3 -m venv /tmp/venv && /tmp/venv/bin/pip install -r requirements.txt`),
   depois `/tmp/venv/bin/python -m unittest discover -s tests -p "test_*.py"` (~4 min). Falhas em `test_autos` e `test_dashboard`
   indicam ambiente sem Playwright. O GitHub roda a suíte inteira também no Windows (job `testes`). `tests/test_painel.py` compara o HTML com `tests/fixtures/painel_instantaneo.json`:
@@ -43,6 +43,7 @@ O dono é o advogado Davi; os usuários finais NÃO são técnicos. Tudo o que o
 | Área | Arquivos |
 | --- | --- |
 | Coleta | `coletor.py` (jus.br, certificado), `trt.py` (consulta pública TRT), `pje_trt.py` (PJe do advogado: 1º grau, 2º grau, TST), `pdpj.py` (login), `fila.py` (`ColetorReal`), `djen.py`, `capa.py` |
+| Avisos e agenda | `diario.py` (DJEN como reserva e alerta), `agenda.py` (datas futuras e `.ics`), `avisos.py` (cadastro nos TRTs, advogado anterior, administrativos parados), `pastas.py` (pastas novas), `planilha_externa.py` (outra planilha, campo a campo) |
 | Ficha e consolidação | `ficha.py` (campos e origem), `consolidar.py`, `carteira.py`, `clientes.py`, `julgamento.py`, `taxonomia.py` (vocabulários) |
 | Migração de modelo | `leitores/` (`grade.py`, `tabela_livre.py`, `xlsx_b.py`, `docx_a.py`), `painel/migracao.py` |
 | IA | `ia.py` (provedores: local, Claude API, Claude Code, Gemini API, Gemini CLI, OpenAI-compatível), `resumir.py` (prompt e conferência), `sintese.py`, `ia_local.py` |
