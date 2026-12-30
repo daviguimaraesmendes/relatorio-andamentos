@@ -1,6 +1,12 @@
-# Relatório de Andamentos — versão 2.0.0-beta14
+# Relatório de Andamentos — versão 2.0.0-beta15
 
 Esta é a versão de teste da **Fase 2**. Ela acrescenta, ao que você já usa, a montagem e a atualização de relatórios completos (texto, planilha e dashboard). O acesso ao jus.br e aos TRTs é o mesmo que já funciona; a aba **Atualizar** da versão anterior continua no painel, como plano B.
+
+## 00000000000000. Novo no beta15 (aviso do jus.br que ainda passava por documento)
+
+**Abra o painel de novo depois de atualizar.**
+
+1. **Aviso de erro junto com a lista de documentos.** A correção da beta13 não reconhecia o aviso "não pôde ser carregado" quando o jus.br o mostrava ao lado da lista de documentos do processo, e o programa guardava a tela inteira como se fosse a peça. Agora fica só a imagem da tela, e ele tenta de novo nas próximas coletas. Os que já estavam guardados assim também são baixados de novo. **Confira** os resumos em revisão feitos a partir desses documentos: o programa não mexe neles.
 
 ## 0000000000000. Novo no beta14 (Avisos, Agenda e Comparar planilha)
 

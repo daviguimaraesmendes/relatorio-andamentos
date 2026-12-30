@@ -59,6 +59,7 @@ SEL_MOV_TEXTO = ".timeline .texto"
 SEL_VISUALIZADOR_DADOS = ".dados-documento"
 SEL_BOTAO_DOWNLOAD = ".botao-download"
 SEL_CONTEUDO_HTML = ".conteudo"
+SEL_DOCUMENTO_ABERTO = "#documento_selecionado"      # quadro da direita: só o documento, sem a lista
 
 MESES = {m: i for i, m in enumerate(["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto",
                                      "setembro", "outubro", "novembro", "dezembro"], start=1)}
@@ -546,9 +547,17 @@ def print_elemento(page, seletor, destino):
 _AVISO_DE_ERRO = re.compile(r"nao (pode|foi possivel) (ser )?carrega(do|r)( [a-z]+){0,4}|tente novamente mais tarde")
 
 
+# Marcas da própria tela do jus.br: se aparecem no arquivo, guardou-se a tela (lista de documentos + aviso), não a peça.
+_MARCA_DA_LISTA = "selecao_documento"
+_MARCA_DA_TELA = re.compile(r"""(id|class)\s*=\s*["'][^"']*\b(selecao_documento|msg-documento-sem-visualizacao|msg-sem-documento)\b""")
+
+
 def pagina_de_erro(texto):
-    """O visualizador mostrou um aviso ("não pôde ser carregado... tente novamente mais tarde") no lugar da peça? Só vale
-    para texto curto: uma petição de verdade pode citar essas palavras."""
+    """O visualizador mostrou um aviso ("não pôde ser carregado... tente novamente mais tarde") no lugar da peça? A tela do
+    jus.br denuncia-se pelas próprias marcas, com qualquer tamanho. Sem elas, só vale para texto curto: uma petição de
+    verdade pode citar essas palavras."""
+    if _MARCA_DA_TELA.search(texto or ""):
+        return True
     limpo = " ".join(re.sub(r"<[^>]+>", " ", texto or "").split())
     return len(limpo) < 600 and bool(_AVISO_DE_ERRO.search(comum.normalizar(html.unescape(limpo))))
 
@@ -573,6 +582,20 @@ def reabrir_documentos_com_erro(numero, lista, conhecidos):
             conhecidos.discard(ev.get("titulo"))
             reabertos += 1
     return reabertos
+
+
+def _peca_na_tela(autos):
+    """HTML da peça exibida no visualizador, ou None. A mesma classe serve à tela inteira, que traz a lista de documentos
+    do processo: nesse caso só interessa o quadro do documento selecionado."""
+    quadro = autos.locator(SEL_CONTEUDO_HTML)
+    if not quadro.count():
+        return None
+    if _MARCA_DA_LISTA in quadro.first.inner_html():
+        quadro = autos.locator(SEL_DOCUMENTO_ABERTO)
+        if not quadro.count():
+            return None
+    html_da_peca, texto = quadro.first.inner_html(), quadro.first.inner_text().strip()
+    return html_da_peca if len(texto) > 50 and not pagina_de_erro(html_da_peca) else None
 
 
 def abrir_documento(autos, link, nome, destino_sem_ext):
@@ -622,11 +645,10 @@ def abrir_documento(autos, link, nome, destino_sem_ext):
                 caminho.write_bytes(corpo)
                 return caminho, foto
         if info["ext"] in ("html", "htm", None):
-            conteudo = autos.locator(SEL_CONTEUDO_HTML)
-            teor = conteudo.first.inner_text().strip() if conteudo.count() else ""
-            if len(teor) > 50 and not pagina_de_erro(teor):
+            peca = _peca_na_tela(autos)
+            if peca:
                 caminho = destino_sem_ext.with_suffix(".html")
-                caminho.write_text(conteudo.first.inner_html(), encoding="utf-8")
+                caminho.write_text(peca, encoding="utf-8")
                 return caminho, foto
         return None, foto
     finally:
