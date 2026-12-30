@@ -26,6 +26,7 @@ Uso:
 """
 import datetime
 import hashlib
+import html
 import json
 import random
 import re
@@ -542,6 +543,38 @@ def print_elemento(page, seletor, destino):
     return janela.print_da_pagina(page, destino, seletor)
 
 
+_AVISO_DE_ERRO = re.compile(r"nao (pode|foi possivel) (ser )?carrega(do|r)( [a-z]+){0,4}|tente novamente mais tarde")
+
+
+def pagina_de_erro(texto):
+    """O visualizador mostrou um aviso ("não pôde ser carregado... tente novamente mais tarde") no lugar da peça? Só vale
+    para texto curto: uma petição de verdade pode citar essas palavras."""
+    limpo = " ".join(re.sub(r"<[^>]+>", " ", texto or "").split())
+    return len(limpo) < 600 and bool(_AVISO_DE_ERRO.search(comum.normalizar(html.unescape(limpo))))
+
+
+def _arquivo_de_erro(caminho):
+    """Um documento já guardado é, na verdade, a página de aviso? (versões até a beta12 guardavam)."""
+    arq = Path(caminho) if caminho else None
+    if arq is None or arq.suffix.lower() not in (".html", ".htm") or not arq.is_file():
+        return False
+    return pagina_de_erro(arq.read_text(encoding="utf-8", errors="replace"))
+
+
+def reabrir_documentos_com_erro(numero, lista, conhecidos):
+    """Tira dos conhecidos os documentos cujo arquivo é a página de aviso, para a próxima leitura baixar a peça."""
+    reabertos = 0
+    for ev in lista:
+        if ev.get("numero") == numero and ev.get("tipo_evento") == "documento" and _arquivo_de_erro(ev.get("arquivo")):
+            ev["arquivo"] = None
+            if ev.get("status") in ("extraido", "sem_arquivo"):   # rascunho fica: a pessoa pode ter escrito nele
+                ev["status"] = "coletado"        # o texto lido saiu do aviso, não da peça
+                ev.pop("texto_arquivo", None)
+            conhecidos.discard(ev.get("titulo"))
+            reabertos += 1
+    return reabertos
+
+
 def abrir_documento(autos, link, nome, destino_sem_ext):
     """Seleciona o documento, tira print do visualizador e tenta obter o teor:
     1) botão de download do visualizador; 2) PDF carregado pelo visualizador
@@ -574,7 +607,9 @@ def abrir_documento(autos, link, nome, destino_sem_ext):
             d = dl.value
             caminho = destino_sem_ext.with_suffix(Path(d.suggested_filename).suffix or ".pdf")
             d.save_as(caminho)
-            return caminho, foto
+            if not _arquivo_de_erro(caminho):
+                return caminho, foto
+            caminho.unlink()
         except Exception:
             pass
         for resp in reversed(capturadas):
@@ -588,7 +623,8 @@ def abrir_documento(autos, link, nome, destino_sem_ext):
                 return caminho, foto
         if info["ext"] in ("html", "htm", None):
             conteudo = autos.locator(SEL_CONTEUDO_HTML)
-            if conteudo.count() and len(conteudo.first.inner_text().strip()) > 50:
+            teor = conteudo.first.inner_text().strip() if conteudo.count() else ""
+            if len(teor) > 50 and not pagina_de_erro(teor):
                 caminho = destino_sem_ext.with_suffix(".html")
                 caminho.write_text(conteudo.first.inner_html(), encoding="utf-8")
                 return caminho, foto
@@ -721,6 +757,7 @@ def _coletar_tramitacao(autos, proc, reg, rotulo, lista, historico, cota, desde,
     abrir_aba(autos, "Documentos")
     documentos = listar_documentos(autos)
     doc_conhecidos = set(reg.get("documentos", []))
+    reabrir_documentos_com_erro(numero, lista, doc_conhecidos)
     falhas = dict(reg.get("falhas_documentos", {}))        # {nome: tentativas sem conseguir o arquivo}
     if primeira_vez:
         novos_doc = [d for d in documentos if _depois(d[2], desde)] if desde else documentos[:historico]
