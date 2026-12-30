@@ -994,6 +994,8 @@ class ColetorReal:
             erro = classificar_erro(e)
             if erro["codigo"] == "sessao_expirada":
                 self.fechar()
+            if isinstance(e, coletor.LoginFalhou):
+                erro["fatal"] = True         # o próximo processo repetiria o login: a fila pausa e espera uma pessoa
         finally:
             comum.save_json(comum.ESTADO_FILE, estado)
             trabalho.gravar()

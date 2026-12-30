@@ -115,6 +115,21 @@ class PdpjUmaVezPorRodada(unittest.TestCase):
             self.coletar(novo)                      # o ColetorReal fechou e reabriu o navegador (outro contexto)
         self.assertEqual(self.entradas, [7])
 
+    def test_primeira_falha_para_a_coleta_quando_a_configuracao_pede(self):
+        import pdpj
+        falha = mock.Mock(side_effect=pdpj.PdpjErro("tempo", "não concluiu"))
+        with mock.patch.object(pdpj, "entrar", falha):
+            with mock.patch.object(pje_trt.comum, "config", lambda: {"coleta": {"parar_na_falha_do_pdpj": True}}):
+                with self.assertRaises(coletor.LoginFalhou):
+                    trt.coletar_processo(self.ctx_novo(), {"numero": N_TRT}, {}, [], 5, 5)
+            pje_trt.zerar_rodada()
+            self.coletar(self.ctx_novo())                   # sem a configuração, segue pela consulta pública
+        self.assertEqual(falha.call_count, 2)
+
+    @staticmethod
+    def ctx_novo():
+        return mock.MagicMock()
+
     def test_nova_rodada_pode_entrar_de_novo(self):
         with mock.patch.object(pje_trt, "coletar_processo", side_effect=pje_trt.SessaoExpirada("caiu")):
             self.coletar(mock.MagicMock())

@@ -547,6 +547,8 @@ def coletar_processo(context, proc, estado, lista, historico, cota, desde=None, 
     try:
         import pje_trt
         sessao = pje_trt.sessao_da_rodada(context, numero)
+    except coletor.LoginFalhou:          # só com `parar_na_falha_do_pdpj`: a fila pausa
+        raise
     except Exception:  # noqa: BLE001 - nunca derruba a coleta
         sessao = None
     if sessao is not None:
